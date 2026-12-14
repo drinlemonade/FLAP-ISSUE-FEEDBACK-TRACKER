@@ -162,6 +162,8 @@ body {
 .sync-bar.is-stale .sync-dot { background: #d98b00; }
 .sync-bar.is-fast .sync-dot { background: var(--brand-blue); }
 .sync-bar.is-busy .sync-dot { background: var(--brand-blue); animation: syncPulse 1s infinite; }
+.sync-bar.is-fail { color: var(--danger); }
+.sync-bar.is-fail .sync-dot { background: var(--danger); box-shadow: 0 0 0 3px rgba(200,16,46,.14); }
 @keyframes syncPulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 /* 新异常提醒：页内卡片 + 卡片高亮 */
 .issue-alert-box { position: fixed; right: 18px; bottom: 18px; z-index: 2600; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
@@ -2241,6 +2243,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     <span class="sync-dot"></span>
     <span id="sync-status-text"></span>
     <button class="btn btn-sm" id="btn-sync-now" data-i18n="syncNow">立即同步</button>
+    <button class="btn btn-sm" id="btn-push-all" hidden data-i18n="syncPushAll">以本机为准上传</button>
+    <button class="btn btn-sm" id="btn-pull-all" hidden data-i18n="syncPullAll">从云端覆盖本机</button>
     <button class="btn btn-sm" id="btn-notify-enable" hidden data-i18n="notifyEnable">开启桌面提醒</button>
   </div>
 
@@ -2862,6 +2866,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       conflictOverwrite: '用我的覆盖',
       colResizeHint: '拖动调整列宽，双击恢复默认',
       syncNowOk: '已同步到最新', syncNowFail: '同步失败，请检查网络',
+      syncFail: '同步失败', syncFailDenied: '云端拒绝写入（权限策略）',
+      syncPushAll: '以本机为准上传', syncPushAllConfirm: '会把本机所有记录整条覆盖上传到云端，其它设备的同名记录将被本机内容替换。确认继续？', syncPushAllOk: '覆盖上传', syncPushAllDone: '已按本机内容上传完成',
+      syncPullAll: '从云端覆盖本机', syncPullAllConfirm: '会清空本机现有记录与配置，再按云端内容重建。本机尚未上传的改动会丢失，确认继续？', syncPullAllOk: '覆盖本机', syncPullAllDone: '已按云端内容重建',
+      syncPullAllPending: '（当前本机有 {n} 项尚未成功上传，继续将永久丢失）',
       fieldIeReqStatus: 'IE Req状态', fieldFsDate: 'FS日期', fieldDevDate: 'DEV日期',
       fieldFtDate: 'FT日期', fieldDeadlineStatus: 'Deadline状态',
       remarkDateFrom: '备注开始', remarkDateTo: '备注结束',
@@ -3135,6 +3143,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       conflictOverwrite: 'Overwrite with mine',
       colResizeHint: 'Drag to resize, double-click to reset',
       syncNowOk: 'Up to date', syncNowFail: 'Sync failed, check your network',
+      syncFail: 'Sync failed', syncFailDenied: 'Cloud rejected the write (RLS policy)',
+      syncPushAll: 'Upload this device', syncPushAllConfirm: 'All local records will be uploaded and overwrite the cloud copies. Records on other devices with the same id will be replaced. Continue?', syncPushAllOk: 'Overwrite cloud', syncPushAllDone: 'Uploaded from this device',
+      syncPullAll: 'Overwrite from cloud', syncPullAllConfirm: 'Local records and settings will be cleared and rebuilt from the cloud. Unsent local changes will be lost. Continue?', syncPullAllOk: 'Overwrite local', syncPullAllDone: 'Rebuilt from cloud',
+      syncPullAllPending: ' ({n} local change(s) have not been uploaded and will be lost permanently)',
       fieldIeReqStatus: 'IE Req Status', fieldFsDate: 'FS Date', fieldDevDate: 'DEV Date',
       fieldFtDate: 'FT Date', fieldDeadlineStatus: 'Deadline Status',
       remarkDateFrom: 'Remarks from', remarkDateTo: 'Remarks to',
@@ -3583,6 +3595,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     probeBound: false,
     probing: false,
     maxUpdated: null,      // 已见过的最新 updated_at，用于判断有没有新数据
+    watermark: null,       // 增量同步水位线（云端时间，非本机时间）
     newIds: [],            // 本轮合并中新出现的记录 id
     notifyReady: false,    // 启动拉取完成前不提醒，避免把历史记录全弹一遍
     lastLocalWrite: 0,     // 最近一次本地写入时间戳：用于判断是否需要写入后立即 pull 确认
@@ -4866,7 +4879,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         delete cloud.del[id];
         delete cloud.snap[id];
         cloudPersistSnap();
-      }, function () {}));
+      }, cloudNoteError));
     });
     // 共享配置
     cloudKvKeys().forEach(function (key) {
@@ -4876,14 +4889,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         method: 'POST',
         headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ key: key, value: JSON.parse(v), updated_at: nowIso })
-      }).then(function () { cloud.kvSnap[key] = v; }, function () {}));
+      }).then(function () { cloud.kvSnap[key] = v; }, cloudNoteError));
     });
 
     if (!ops.length) return Promise.resolve();
     return Promise.all(ops).then(function () {
       cloudMarkSync();
       cloudPersistSnap();
-    }).catch(function (e) { console.warn('[cloud] push failed', e); });
+    }).catch(function (e) { console.warn('[cloud] push failed', e); cloudNoteError(e); });
   }
 
   // ---------- 读取：远端合并进本地 ----------
@@ -4943,12 +4956,32 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     });
     return changed;
   }
+  // 记录里引用、但本地字典缺失的状态/类型 id：说明本地字典是旧版，应以云端为准
+  function kvLocalMissingRefs(key, localVal, cloudVal) {
+    if (!Array.isArray(localVal) || !Array.isArray(cloudVal)) return false;
+    var localIds = {}, cloudIds = {};
+    localVal.forEach(function (x) { if (x && x.id) localIds[x.id] = 1; });
+    cloudVal.forEach(function (x) { if (x && x.id) cloudIds[x.id] = 1; });
+    var refs = [];
+    if (/statuses/.test(key)) {
+      state.issues.forEach(function (i) { if (i && i.status) refs.push(i.status); });
+    } else if (/types/.test(key)) {
+      state.issues.forEach(function (i) { if (i && i.type) refs.push(i.type); });
+    } else return false;
+    return refs.some(function (id) { return cloudIds[id] && !localIds[id]; });
+  }
+
   function cloudMergeKv(rows) {
     var changed = false;
     rows.forEach(function (r) {
       if (cloudKvKeys().indexOf(r.key) === -1) return;
       var local = localStorage.getItem(r.key);
-      if (cloud.kvSnap[r.key] !== undefined && local !== null && local !== cloud.kvSnap[r.key]) return;
+      if (cloud.kvSnap[r.key] !== undefined && local !== null && local !== cloud.kvSnap[r.key]) {
+        var lv = null;
+        try { lv = JSON.parse(local); } catch (e) {}
+        // 本地确实有未同步改动时保留本地；但若本地字典缺少记录正在用的状态/类型，判定为旧版，改用云端
+        if (!kvLocalMissingRefs(r.key, lv, r.value)) return;
+      }
       var j = JSON.stringify(r.value);
       if (local !== j) {
         try { localStorage.setItem(r.key, j); } catch (e) {}
@@ -4961,10 +4994,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function cloudPullFull() {
     return Promise.all([
       cloudJson('/issues?select=id,data,updated_at,deleted'),
-      cloudJson('/app_kv?select=key,value')
+      cloudJson('/app_kv?select=key,value,updated_at')
     ]).then(function (res) {
       cloudMergeIssues(res[0]);
       cloudMergeKv(res[1]);
+      cloudBumpWatermark(res[0]);
+      cloudBumpWatermark(res[1]);
       cloudPersistIssues(); // initData() 会重新从 localStorage 读取，必须先回写本地缓存
       cloudPersistSnap();
       cloudMarkSync();
@@ -4996,17 +5031,31 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }
     return false;
   }
+  // 增量同步的水位线必须用「云端返回的时间」，不能用本机 Date.now()：
+  // 本机时钟快于服务器时，since 会跑到未来，导致永远拉不到新数据。
+  function cloudBumpWatermark(rows) {
+    (rows || []).forEach(function (r) {
+      if (!r || !r.updated_at) return;
+      if (!cloud.watermark || r.updated_at > cloud.watermark) cloud.watermark = r.updated_at;
+    });
+    if (cloud.watermark) {
+      try { localStorage.setItem('feedback-issues-watermark', cloud.watermark); } catch (e) {}
+    }
+  }
+
   function cloudPullDelta() {
     if (!cloud.on || !cloud.booted || cloud.pulling) return Promise.resolve();
+    if (!cloud.watermark) return cloudPullFull();     // 还没有云端水位线：先全量建立基线
     cloud.pulling = true;
-    // 回退容错窗口：轮询已 2s 节奏，收紧到 2s 即可覆盖时钟偏差，避免每次拉到重复数据
-    var since = new Date((cloud.lastSync || 0) - CLOUD_PULL_LOOKBACK_MS).toISOString();
+    var since = new Date(Date.parse(cloud.watermark) - CLOUD_PULL_LOOKBACK_MS).toISOString();
     return Promise.all([
       cloudJson('/issues?select=id,data,updated_at,deleted&updated_at=gt.' + since),
-      cloudJson('/app_kv?select=key,value&updated_at=gt.' + since)
+      cloudJson('/app_kv?select=key,value,updated_at&updated_at=gt.' + since)
     ]).then(function (res) {
       var a = cloudMergeIssues(res[0]);
       var b = cloudMergeKv(res[1]);
+      cloudBumpWatermark(res[0]);
+      cloudBumpWatermark(res[1]);
       var freshNew = (cloud.newIds || []).slice();
       cloudPersistIssues();
       cloudPersistSnap();
@@ -5031,6 +5080,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   function cloudMarkSync() {
     cloud.lastSync = Date.now();
+    cloud.lastError = '';           // 成功一次就清掉上次的失败标记
     try { localStorage.setItem(CLOUD_LAST_SYNC_STORE, String(cloud.lastSync)); } catch (e) {}
     renderSyncStatus();
   }
@@ -5060,11 +5110,27 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (!cloud.on) { bar.hidden = true; return; }
     bar.hidden = false;
     var editing = isEditingNow();
+    var failed = !!cloud.lastError && !syncBusy;
     bar.classList.toggle('is-busy', syncBusy);
-    bar.classList.toggle('is-fast', !syncBusy && editing);
-    bar.classList.toggle('is-stale', !syncBusy && !editing && (!cloud.lastSync || (Date.now() - cloud.lastSync) > 5 * 60000));
-    txt.textContent = syncBusy ? t('syncBusy') : (editing ? t('syncEditing') : syncAgoText());
+    bar.classList.toggle('is-fail', failed);
+    bar.classList.toggle('is-fast', !syncBusy && !failed && editing);
+    bar.classList.toggle('is-stale', !syncBusy && !failed && !editing && (!cloud.lastSync || (Date.now() - cloud.lastSync) > 5 * 60000));
+    txt.textContent = failed ? (t('syncFail') + ': ' + cloud.lastError)
+      : syncBusy ? t('syncBusy') : (editing ? t('syncEditing') : syncAgoText());
+    // 覆写类按钮：管理员两个都有；游客/跟进人只能「从云端覆盖本机」，避免误推脏数据
+    var role = currentRole();
+    var pushBtn = document.getElementById('btn-push-all');
+    var pullBtn = document.getElementById('btn-pull-all');
+    if (pushBtn) pushBtn.hidden = !(role === 'admin');
+    if (pullBtn) pullBtn.hidden = !(role === 'admin' || role === 'follower' || role === 'visitor');
     refreshNotifyButton();
+  }
+  // 记录一次同步失败，让状态条变红并把原因显示出来，避免再次“静默失败”
+  function cloudNoteError(e) {
+    var msg = (e && e.message) ? e.message : String(e || '');
+    if (/HTTP 401|HTTP 403|42501|row-level security/i.test(msg)) msg = t('syncFailDenied');
+    cloud.lastError = msg || t('syncFail');
+    renderSyncStatus();
   }
   // 手动兜底：先推本地未同步的改动，再强制全量拉一次
   function cloudSyncNow() {
@@ -5079,10 +5145,106 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       initData();
       if (!isUserEditing()) render();
       toast(t('syncNowOk'));
-    }).catch(function () {
+    }).catch(function (e) {
       syncBusy = false;
+      cloudNoteError(e);
       renderSyncStatus();
       toast(t('syncNowFail'));
+    });
+  }
+
+  // 以本机为准：忽略“已同步快照”，把本地每条记录整行覆盖上传（仅管理员）
+  function cloudForcePush() {
+    if (currentRole() !== 'admin' || !cloud.on || !cloud.booted || syncBusy) return;
+    confirmDialog(t('syncPushAll'), t('syncPushAllConfirm'), t('syncPushAllOk'), function () {
+      syncBusy = true;
+      cloud.lastError = '';
+      renderSyncStatus();
+      var nowIso = new Date().toISOString();
+      var ops = [];
+      state.issues.forEach(function (i) {
+        if (!i || !i.id) return;
+        var data = issueRowData(i), slim = JSON.stringify(data);
+        ops.push(cloudFetch('/issues?on_conflict=id', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({ id: i.id, data: data, updated_at: nowIso, deleted: false })
+        }).then(function () { cloud.snap[i.id] = slim; delete cloud.del[i.id]; }, cloudNoteError));
+      });
+      cloudKvKeys().forEach(function (key) {
+        var v = localStorage.getItem(key);
+        if (v == null) return;
+        ops.push(cloudFetch('/app_kv?on_conflict=key', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({ key: key, value: JSON.parse(v), updated_at: nowIso })
+        }).then(function () { cloud.kvSnap[key] = v; }, cloudNoteError));
+      });
+      Promise.all(ops).then(function () {
+        syncBusy = false;
+        if (cloud.lastError) { renderSyncStatus(); toast(t('syncNowFail')); return; }
+        cloudMarkSync();
+        cloudPersistSnap();
+        renderSyncStatus();
+        toast(t('syncPushAllDone'));
+      }, function (e) {
+        syncBusy = false;
+        cloudNoteError(e);
+        renderSyncStatus();
+        toast(t('syncNowFail'));
+      });
+    });
+  }
+
+  // 本机还没成功上传的条目数：用来在「从云端覆盖本机」前明确告知会丢多少
+  function cloudUnsyncedCount() {
+    var n = 0;
+    state.issues.forEach(function (i) {
+      if (!i || !i.id) return;
+      if (cloud.del[i.id] || cloud.tomb[i.id]) return;
+      if (cloud.snap[i.id] !== JSON.stringify(issueRowData(i))) n++;
+    });
+    cloudKvKeys().forEach(function (k) {
+      var v = localStorage.getItem(k);
+      if (v != null && cloud.kvSnap[k] !== v) n++;
+    });
+    n += Object.keys(cloud.del).length;
+    return n;
+  }
+
+  // 以云端为准：清掉本地记录与共享配置，再整份拉回（全部身份可用）
+  function cloudForcePull() {
+    if (!cloud.on || !cloud.booted || syncBusy) return;
+    var pending = cloudUnsyncedCount();
+    var msg = t('syncPullAllConfirm') + (pending > 0 ? t('syncPullAllPending').replace('{n}', pending) : '');
+    confirmDialog(t('syncPullAll'), msg, t('syncPullAllOk'), function () {
+      syncBusy = true;
+      cloud.lastError = '';
+      renderSyncStatus();
+      boardsList().forEach(function (b) {
+        var key = b.id === DEFAULT_BOARD_ID ? BASE_KEYS.issues : BASE_KEYS.issues + ':' + b.id;
+        try { localStorage.removeItem(key); } catch (e) {}
+      });
+      cloudKvKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+      cloud.snap = {};
+      cloud.kvSnap = {};
+      cloud.del = {};
+      cloud.tomb = {};
+      state.issues = [];
+      cloudPullFull().then(function () {
+        syncBusy = false;
+        cloudMarkSync();
+        initData();
+        render();
+        renderBoardEntry();
+        renderSyncStatus();
+        toast(t('syncPullAllDone'));
+      }).catch(function (e) {
+        syncBusy = false;
+        cloudNoteError(e);
+        renderSyncStatus();
+        toast(t('syncNowFail'));
+      });
     });
   }
 
@@ -5162,6 +5324,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }
   }
   document.getElementById('btn-sync-now').addEventListener('click', cloudSyncNow);
+  document.getElementById('btn-push-all').addEventListener('click', cloudForcePush);
+  document.getElementById('btn-pull-all').addEventListener('click', cloudForcePull);
 
   /* ---------- 新异常提醒：探新（20s 轻请求）→ 按角色分流 → 多形态提醒 ---------- */
   var CLOUD_PROBE_MS = 20000;
@@ -5339,6 +5503,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     cloud.tomb = load(CLOUD_TOMB_STORE, {}) || {};
     // 上次同步时间必须落盘：刷新后据此判断能否只补增量（否则永远走全量）
     cloud.lastSync = Number(load(CLOUD_LAST_SYNC_STORE, 0)) || 0;
+    // 增量水位线：存的是云端时间字符串，必须原样恢复，不能换算成本机时间
+    try { cloud.watermark = localStorage.getItem('feedback-issues-watermark') || null; } catch (e) { cloud.watermark = null; }
     renderSyncStatus();
     setInterval(function () { if (cloud.on) renderSyncStatus(); }, 15000);  // 纯本地刷新文案，不发请求
     // 旧版本遗留的删除意图直接升级为墓碑：这些记录软删成功后旧逻辑会失去保护
@@ -7241,8 +7407,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var map = {};
     boardsList().forEach(function (b) {
       var s = { total: 0, pending: 0, updatedAt: 0, lastBy: '' };
+      var seen = {};                       // 同一 id 只算一次，避免合并/回推产生重复行导致数字虚高
       beIssuesOf(b).forEach(function (i) {
-        if (!i) return;
+        if (!i || !i.id || i.deleted) return;
+        if (seen[i.id]) return;
+        seen[i.id] = 1;
         s.total++;
         if (i.status === 'wait-feedback') s.pending++;
         var ts = i.updatedAt || i.createdAt || 0;
@@ -7768,6 +7937,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   document.getElementById('issue-form').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (!canEdit()) { toast(t('visitorReadonly')); return; }
     var customer = document.getElementById('customer').value.trim();
     var description = document.getElementById('description').value.trim();
     var typeId = document.getElementById('type').value;
