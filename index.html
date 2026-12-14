@@ -22,6 +22,8 @@
   --filter-btn: #0d9488;
   --filter-btn-hover: #0f766e;
   --brand-red: #c8102e;
+  /* 兼容旧变量名：多处样式使用 var(--brand)，统一指向品牌蓝 */
+  --brand: var(--brand-blue);
   --primary: var(--brand-blue);
   --primary-hover: var(--brand-blue-hover);
   --danger: var(--brand-red);
@@ -142,6 +144,30 @@ body {
 }
 .topbar .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .subtitle { color: var(--text-2); font-size: 13px; margin-bottom: 16px; }
+/* 同步状态条：只反映本地记录的同步时间，不产生额外网络请求 */
+.sync-bar { display: flex; align-items: center; gap: 8px; margin: -8px 0 14px; font-size: 12px; color: var(--text-3); }
+.sync-bar[hidden] { display: none; }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--filter-btn); flex: 0 0 auto; }
+.sync-bar.is-stale .sync-dot { background: #d98b00; }
+.sync-bar.is-fast .sync-dot { background: var(--brand-blue); }
+.sync-bar.is-busy .sync-dot { background: var(--brand-blue); animation: syncPulse 1s infinite; }
+@keyframes syncPulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+/* 新异常提醒：页内卡片 + 卡片高亮 */
+.issue-alert-box { position: fixed; right: 18px; bottom: 18px; z-index: 2600; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+.issue-alert {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--card); border: 1px solid var(--border-2);
+  border-left: 3px solid var(--brand-blue); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(10, 36, 70, .18); padding: 10px 12px;
+  animation: alertIn .22s ease-out;
+}
+@keyframes alertIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.issue-alert .ia-text { min-width: 0; flex: 1 1 auto; }
+.issue-alert .ia-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.issue-alert .ia-body { font-size: 12px; color: var(--text-2); margin-top: 2px; word-break: break-word; }
+.issue-alert .ia-close { cursor: pointer; color: var(--text-3); font-size: 16px; line-height: 1; flex: 0 0 auto; }
+.issue-alert .ia-close:hover { color: var(--danger); }
+.issue.just-new { box-shadow: 0 0 0 2px var(--brand-blue), 0 8px 22px rgba(10, 77, 140, .18); }
 
 .btn {
   padding: 7px 14px; font-size: 13px; font-family: inherit;
@@ -400,6 +426,7 @@ html[data-theme="dark"] .level-high   { background: #450a0a; color: #fca5a5; bor
 
 .occurred-at { margin-left: auto; font-size: 12px; color: var(--text-2); }
 .description { font-size: 14px; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+.issue-by { font-size: 11.5px; color: var(--text-3); margin: -2px 0 6px; }
 .issue-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .meta-item { font-size: 12px; color: var(--text-2); }
 .edited-tag { font-size: 11px; color: var(--text-3); cursor: pointer; }
@@ -409,6 +436,9 @@ html[data-theme="dark"] .level-high   { background: #450a0a; color: #fca5a5; bor
 .log-list, .log-changes { list-style: none; }
 .log-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .log-item:last-child { border-bottom: none; }
+.log-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 2px; }
+.log-meta .log-time { margin-bottom: 0; }
+.log-by { font-size: 11px; color: var(--brand-blue); background: var(--form-tint); border-radius: 4px; padding: 0 6px; line-height: 18px; }
 .log-time { font-size: 12px; color: var(--text-3); margin-bottom: 2px; }
 .log-changes { font-size: 13px; }
 .log-change { padding: 1px 0; word-break: break-all; }
@@ -428,12 +458,34 @@ html[data-theme="dark"] .level-high   { background: #450a0a; color: #fca5a5; bor
 .remarks-toggle { font-size: 12px; color: var(--text-2); cursor: pointer; user-select: none; }
 .remarks-list { margin-top: 8px; padding-left: 0; list-style: none; }
 .remark-item {
-  position: relative;
-  background: var(--card-2); border-radius: 6px; padding: 6px 28px 6px 10px; margin-bottom: 4px;
+  position: relative; display: flex; align-items: center; gap: 10px;
+  background: var(--card-2); border-radius: 8px; padding: 6px 26px 6px 10px; margin-bottom: 5px;
   font-size: 13px;
 }
-.remark-content { white-space: pre-wrap; word-break: break-word; }
-.remark-time { font-size: 11px; color: var(--text-3); margin-left: 6px; }
+.remark-content { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+/* 备注：录入人在前、内容中间省略、时间靠右，全部一行；点击展开全文 */
+.remark-by {
+  flex: 0 0 auto; display: inline-flex; align-items: center;
+  font-size: 12px; font-weight: 700; line-height: 1.7;
+  color: var(--brand-blue); background: var(--form-tint);
+  border: 1px solid var(--form-border); border-radius: 999px; padding: 0 9px;
+  white-space: nowrap;
+}
+.remark-time {
+  flex: 0 0 auto; font-size: 12px; color: var(--text-2);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.remark-item.expanded { align-items: flex-start; }
+.remark-item.expanded .remark-content { white-space: pre-wrap; overflow: visible; text-overflow: clip; }
+/* 跟进表 Status & Remark：每条备注一行 */
+.followup th { position: relative; }
+.fu-col-handle { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; }
+.fu-col-handle:hover { background: rgba(255, 255, 255, .22); }
+.fu-remarks { margin-top: 3px; display: flex; flex-direction: column; gap: 2px; }
+.fu-remark-line { display: flex; align-items: baseline; gap: 6px; font-size: 10px; line-height: 1.5; min-width: 0; }
+.fu-remark-who { flex: 0 0 auto; color: #7ec8ff; font-weight: 600; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fu-remark-txt { flex: 1 1 auto; min-width: 0; color: var(--ind-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fu-remark-when { flex: 0 0 auto; color: var(--ind-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .remark-del {
   position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
   width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
@@ -803,6 +855,578 @@ select[data-fu="ieReqStatus"], select[data-fu="fsStatus"], select[data-fu="devSt
   padding: 20px;
 }
 .modal-mask.show { display: flex; }
+
+/* ============================================================
+   入口层（首次进入 / 退出身份后显示）
+   ============================================================ */
+.entry-mask {
+  position: fixed; inset: 0; z-index: 2000;
+  background: linear-gradient(160deg, #eef2f7 0%, #dfe7f2 100%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.entry-wrap {
+  width: 100%; max-width: 720px;
+  display: flex; flex-direction: column; gap: 14px;
+  animation: entryIn 360ms cubic-bezier(.22,1,.36,1);
+}
+@keyframes entryIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.entry-head { display: flex; align-items: center; gap: 12px; }
+.entry-head .entry-logo {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: #0a0a0a; color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 1.5px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+}
+.entry-head h1 { font-size: 20px; font-weight: 800; color: var(--text); line-height: 1.25; }
+.entry-head .entry-sub { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  max-height: 60vh; overflow-y: auto; padding: 2px;
+}
+.entry-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px; cursor: pointer; position: relative;
+  display: flex; flex-direction: column; gap: 6px;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.entry-card:hover { border-color: var(--brand); box-shadow: 0 6px 18px rgba(10,36,70,.12); transform: translateY(-1px); }
+.entry-card.selected { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(10,77,140,.22); }
+.entry-card b { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.35; }
+.entry-card .entry-meta { font-size: 10px; color: var(--text-3); margin-top: auto; }
+.entry-card .entry-lock {
+  position: absolute; top: 12px; right: 12px; font-size: 12px; color: var(--text-3);
+}
+.entry-card .entry-free {
+  position: absolute; top: 10px; right: 10px;
+  font-size: 9px; font-weight: 700; color: #10b981;
+  background: rgba(16,185,129,.1); border-radius: 999px; padding: 2px 7px;
+}
+.entry-card .entry-unlock {
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.entry-role-row { display: flex; gap: 5px; }
+.entry-role-pill {
+  flex: 1; height: 28px; border-radius: 7px; border: 1px solid var(--border-2);
+  background: var(--card); color: var(--text-2); font-size: 11px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  transition: all .15s;
+}
+.entry-role-pill:hover { border-color: var(--brand); color: var(--brand); }
+.entry-role-pill.active {
+  background: var(--brand); border-color: var(--brand); color: #fff;
+}
+.entry-role-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .7; }
+.entry-pwd-row { display: flex; align-items: center; gap: 5px; height: 30px; border: 1px solid var(--border-2); border-radius: 7px; padding: 0 8px; background: #fff; font-size: 12px; }
+.entry-pwd-row:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(10,77,140,.15); }
+.entry-pwd-row.err { border-color: var(--brand-red); box-shadow: 0 0 0 2px rgba(200,16,46,.12); }
+.entry-pwd-row input { flex: 1; border: 0; outline: 0; font-size: 12px; background: transparent; }
+.entry-pwd-row .show { cursor: pointer; color: var(--text-3); font-size: 12px; user-select: none; }
+.entry-err { font-size: 10px; color: var(--brand-red); display: flex; align-items: center; gap: 4px; }
+.entry-btns { display: flex; gap: 5px; }
+.entry-btn-go {
+  flex: 1; height: 32px; border-radius: 7px; border: 0; cursor: pointer;
+  background: var(--brand); color: #fff; font-size: 12px; font-weight: 700;
+  letter-spacing: 1px;
+}
+.entry-btn-go:disabled { opacity: .5; cursor: not-allowed; }
+.entry-remember { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); margin-top: 4px; }
+.entry-remember .cb { width: 13px; height: 13px; border: 1px solid var(--border-2); border-radius: 3px; background: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; }
+.entry-remember .cb.on { background: var(--brand); border-color: var(--brand); }
+.entry-foot { font-size: 10px; color: var(--text-3); text-align: center; margin-top: 2px; }
+.entry-empty { text-align: center; padding: 40px 20px; color: var(--text-3); font-size: 12px; }
+
+/* ============================================================
+   角色标识 + 游客权限
+   ============================================================ */
+.role-badge {
+  position: absolute; top: 14px; right: 14px;
+  height: 26px; padding: 0 10px; border-radius: 13px;
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; cursor: pointer; user-select: none;
+  z-index: 5;
+  transition: transform .15s;
+}
+.role-badge:hover { transform: scale(1.04); }
+.role-badge.guest { background: #f1f3f7; color: #5b6b7f; border: 1px solid var(--border); }
+.role-badge.lead { background: rgba(10,77,140,.09); color: var(--brand); border: 1px solid rgba(10,77,140,.25); }
+.role-badge .rp-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* 三档身份：visitor 游客 / follower 跟进人 / admin 管理员 */
+body[data-role="visitor"] .only-lead { display: none !important; }
+body[data-role="visitor"] .only-admin,
+body[data-role="follower"] .only-admin { display: none !important; }
+body[data-role="visitor"] .guest-disabled { opacity: .5; pointer-events: none; }
+
+/* ============================================================
+   登录页
+   ============================================================ */
+.login-mask {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px 18px; overflow: auto;
+  background:
+    radial-gradient(420px 260px at 86% 6%, rgba(242,88,106,.15), transparent 70%),
+    radial-gradient(440px 320px at 6% 94%, rgba(47,111,221,.14), transparent 72%),
+    #fdf4e7;
+}
+.login-mask::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(23,35,58,.055) 2px, transparent 2.5px);
+  background-size: 26px 26px;
+}
+/* 背景糖果碎屑 */
+.login-candy {
+  position: absolute; z-index: 0; pointer-events: none;
+  animation: loginFloat 7s ease-in-out infinite;
+}
+.login-candy.c { border-radius: 50%; box-shadow: 0 8px 18px rgba(23,35,58,.10); }
+.login-candy.o { border-radius: 50%; border-style: solid; border-color: rgba(255,255,255,.55); background: none; }
+.login-candy.p { border-radius: 999px; box-shadow: 0 8px 18px rgba(23,35,58,.10); }
+.login-candy.s {
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+@keyframes loginFloat {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-14px) rotate(var(--r, 0deg)); }
+}
+.login-lang {
+  position: fixed; top: 18px; right: 18px; z-index: 2;
+  height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  background: #fffdf8; border: 2px solid #17233a; color: #17233a;
+  font-family: inherit; font-size: 11px; font-weight: 900; letter-spacing: 1px;
+  box-shadow: 0 3px 0 #17233a;
+}
+.login-lang:active { transform: translateY(3px); box-shadow: none; }
+.login-card {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 430px; background: #fffdf8;
+  border: 2px solid #f0e4d3; border-radius: 26px;
+  padding: 14px 14px 20px;
+  box-shadow: 0 10px 0 #ede0cd, 0 26px 44px rgba(23,35,58,.11);
+  animation: entryIn 320ms cubic-bezier(.22,1,.36,1);
+}
+.login-panel {
+  position: relative; background: #2f6fdd; border-radius: 18px;
+  padding: 18px 18px 16px; color: #fff;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.16);
+}
+.login-studs { position: absolute; top: -7px; left: 18px; display: flex; gap: 6px; }
+.login-studs i {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #2f6fdd; border: 2px solid #1f4f9e;
+}
+.login-brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.login-logo {
+  height: 56px; width: auto; display: block; border-radius: 11px;
+  box-shadow: 0 6px 14px rgba(0,0,0,.22), 0 0 0 1px rgba(255,255,255,.30);
+}
+.login-level {
+  font-size: 10px; font-weight: 900; letter-spacing: .8px; color: #8a5a12;
+  background: #ffe6a8; border: 2px solid #f5cf74; border-radius: 999px;
+  padding: 2px 9px; white-space: nowrap;
+}
+.login-title { margin-top: 14px; font-size: 21px; font-weight: 900; letter-spacing: .3px; line-height: 1.35; }
+.login-body { padding: 18px 8px 0; }
+.login-week { display: flex; align-items: center; gap: 7px; margin-bottom: 18px; }
+.login-week i {
+  width: 11px; height: 11px; border-radius: 50%; background: #f0e4d3;
+  box-shadow: inset 0 2px 0 rgba(23,35,58,.05); transition: all .2s;
+}
+.login-week i.on { background: #f2586a; box-shadow: 0 2px 0 #c8404f; transform: scale(1.15); }
+.login-daily {
+  margin-left: auto; transform: rotate(-3deg);
+  background: #7fd3c0; border: 2px solid #17233a; border-radius: 9px;
+  padding: 2px 8px; font-size: 9.5px; font-weight: 900; color: #17233a;
+  box-shadow: 0 3px 0 #17233a;
+}
+.login-field { margin-bottom: 14px; }
+.login-field label {
+  display: block; font-size: 12px; font-weight: 800; letter-spacing: .5px;
+  color: #6a7588; margin-bottom: 7px;
+}
+.login-field input {
+  width: 100%; height: 48px; padding: 0 14px; font-size: 14.5px; font-family: inherit;
+  font-weight: 600; color: #17233a; background: #fffdf8;
+  border: 2px solid #e8ddcb; border-radius: 14px; outline: 0;
+  box-shadow: inset 0 3px 0 rgba(23,35,58,.05);
+  transition: border-color .15s, box-shadow .15s;
+}
+.login-field input:focus {
+  border-color: #2f6fdd;
+  box-shadow: inset 0 3px 0 rgba(47,111,221,.10), 0 0 0 4px rgba(47,111,221,.15);
+}
+.login-pwd-wrap { position: relative; }
+.login-pwd-wrap .show {
+  position: absolute; right: 8px; top: 8px; width: 34px; height: 32px;
+  display: grid; place-items: center; border-radius: 9px;
+  cursor: pointer; font-size: 13px; color: #9aa5b5; user-select: none;
+}
+.login-pwd-wrap .show:hover { background: rgba(23,35,58,.06); color: #17233a; }
+.login-row { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 14px; font-size: 12.5px; }
+.login-remember {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: #6a7588; font-weight: 600; cursor: pointer; user-select: none;
+}
+.login-remember .cb {
+  width: 18px; height: 18px; border-radius: 6px; background: #fffdf8;
+  border: 2px solid #e8ddcb; display: inline-grid; place-items: center;
+  font-size: 10px; color: #fff;
+  box-shadow: inset 0 2px 0 rgba(23,35,58,.06);
+}
+.login-remember .cb.on { background: #2f6fdd; border-color: #2f6fdd; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+.login-forgot { color: #e0475b; font-weight: 800; text-decoration: none; cursor: pointer; }
+.login-forgot:hover { text-decoration: underline; }
+.login-links { display: flex; align-items: center; gap: 10px; }
+.pwc-field { margin-bottom: 10px; }
+.pwc-field label {
+  display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .4px;
+  color: #6a7588; margin-bottom: 5px;
+}
+.pwc-input {
+  width: 100%; height: 40px; padding: 0 11px; font-size: 13.5px; font-family: inherit;
+  color: #17233a; background: #fffdf8; border: 2px solid #e8ddcb; border-radius: 11px; outline: 0;
+}
+.pwc-input:focus { border-color: #2f6fdd; box-shadow: 0 0 0 3px rgba(47,111,221,.15); }
+.pwc-err { min-height: 16px; color: #c8102e; font-size: 11.5px; font-weight: 700; margin-top: 2px; }
+.login-btn {
+  width: 100%; height: 52px; border: 0; border-radius: 16px; cursor: pointer;
+  background: #e0475b; color: #fff; font-family: inherit;
+  font-size: 15px; font-weight: 900; letter-spacing: 2px;
+  box-shadow: 0 7px 0 #a92c3e, 0 14px 20px rgba(224,71,91,.26);
+  transition: transform .08s, box-shadow .08s, filter .15s;
+}
+.login-btn:hover { filter: brightness(1.06); }
+.login-btn:active { transform: translateY(7px); box-shadow: 0 0 0 #a92c3e, 0 4px 8px rgba(224,71,91,.18); }
+.login-btn:disabled {
+  opacity: .62; cursor: not-allowed; filter: none;
+  transform: none; box-shadow: 0 7px 0 #a92c3e;
+}
+.login-err { min-height: 16px; font-size: 11.5px; font-weight: 700; color: #c8102e; margin-top: 8px; }
+@media (max-width: 520px) {
+  .login-mask { padding: 18px 12px; }
+  .login-card { max-width: 100%; }
+  .login-title { font-size: 19px; }
+  .login-lang { top: 10px; right: 10px; }
+}
+
+/* 角色徽章三档配色 */
+.role-badge.visitor { background: #f1f3f7; color: #5b6b7f; border: 1px solid var(--border); }
+.role-badge.follower { background: rgba(13,148,136,.10); color: #0d9488; border: 1px solid rgba(13,148,136,.28); }
+.role-badge.admin { background: rgba(200,16,46,.10); color: var(--brand-red); border: 1px solid rgba(200,16,46,.26); }
+
+/* 用户管理弹窗 */
+.um-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.um-row:last-child { border-bottom: 0; }
+.um-row .um-name { font-weight: 700; min-width: 74px; }
+.um-row .um-dept { color: var(--text-2); min-width: 56px; }
+.um-row .um-role { font-size: 11px; }
+.um-row .um-ops { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.um-row .um-ops button { font-size: 11px; padding: 2px 8px; }
+.um-row.is-off { opacity: .5; }
+.um-add { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 6px; margin-top: 12px; }
+.um-add input, .um-add select {
+  height: 30px; padding: 0 8px; font-size: 12px; font-family: inherit;
+  border: 1px solid var(--border-2); border-radius: 6px; background: var(--input-bg); color: var(--text); outline: 0;
+}
+.um-add button { height: 30px; padding: 0 12px; font-size: 12px; }
+@media (max-width: 620px) { .um-add { grid-template-columns: 1fr 1fr; } }
+
+/* 操作日志 */
+.al-row { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.al-row:last-child { border-bottom: 0; }
+.al-row .al-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.al-row .al-by { font-weight: 700; }
+.al-row .al-time { color: var(--text-3); font-size: 11px; }
+.al-row .al-body { color: var(--text-2); margin-top: 3px; font-size: 11px; line-height: 1.6; }
+
+/* ============================================================
+   表格选择入口层（全屏卡片）
+   ============================================================ */
+.board-entry {
+  position: fixed; inset: 0; z-index: 950; overflow: auto;
+  padding: 26px 22px 40px; color: #1d2947;
+  background:
+    radial-gradient(900px 420px at 14% -6%, rgba(120,160,255,.20), transparent 60%),
+    radial-gradient(760px 380px at 92% 6%, rgba(242,88,106,.14), transparent 62%),
+    #fbf1e3;
+}
+.board-entry::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(29,41,71,.07) 2px, transparent 2.4px);
+  background-size: 28px 28px;
+}
+.board-entry[hidden] { display: none; }
+.be-wrap { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; }
+.be-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.be-brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.be-logo { height: 48px; width: auto; border-radius: 10px; box-shadow: 0 6px 16px rgba(29,41,71,.16); display: block; }
+.be-title { font-size: 15px; font-weight: 900; line-height: 1.3; color: #1d2947; }
+.be-sub { font-size: 9.5px; color: #8a7a63; letter-spacing: 2px; text-transform: uppercase; line-height: 1.4; }
+.be-user { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #6a5c49; }
+.be-user .be-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: #fffdf8; border: 2px solid #1d2947;
+  padding: 5px 12px; border-radius: 999px; color: #1d2947;
+  font-weight: 800; box-shadow: 0 3px 0 #1d2947;
+}
+.be-user .be-chip i {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #7fd3c0; border: 2px solid #1d2947;
+}
+#be-logout {
+  background: #fffdf8; border: 2px solid #1d2947; border-radius: 999px;
+  color: #1d2947; font-weight: 800; font-size: 12px; padding: 5px 12px;
+  box-shadow: 0 3px 0 #1d2947; font-family: inherit; cursor: pointer;
+}
+#be-logout:active { transform: translateY(3px); box-shadow: none; }
+.be-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 30px 0 6px; }
+.be-head h2 { font-size: 26px; font-weight: 900; letter-spacing: .2px; color: #1d2947; }
+.be-head p { font-size: 12px; color: #7b6b55; margin-top: 4px; }
+.be-tools { display: flex; align-items: center; gap: 10px; }
+.be-meta { font-size: 10.5px; letter-spacing: 1px; color: #9a8a72; font-family: "Bahnschrift", "DIN Alternate", monospace; }
+.be-clay-btn {
+  font-family: inherit; font-size: 12px; font-weight: 800; color: #1d2947;
+  background: #fffdf8; border: 2px solid #1d2947; border-radius: 12px;
+  padding: 7px 13px; cursor: pointer; box-shadow: 0 4px 0 #1d2947;
+  transition: transform .1s, box-shadow .1s;
+}
+.be-clay-btn:active { transform: translateY(4px); box-shadow: none; }
+
+/* 轮播 */
+.be-stage {
+  position: relative; margin-top: 14px; perspective: 1400px;
+  user-select: none; touch-action: pan-y;
+}
+.be-deck { position: relative; height: 462px; }
+.be-card {
+  position: absolute; left: 50%; top: 50%; width: 400px; min-height: 312px;
+  transform: translate(-50%,-50%);
+  display: flex; flex-direction: column; text-align: left; padding: 26px;
+  font-family: inherit; color: #1d2947;
+  background: #fffdf8; border: 3px solid #1d2947; border-radius: 30px;
+  box-shadow: 0 15px 0 #dcc9ae, 0 28px 40px rgba(29,41,71,.14), inset 0 4px 0 rgba(255,255,255,.9);
+  cursor: pointer;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s;
+}
+.be-card.pos-left { transform: translate(-50%,-50%) translateX(-382px) scale(.82) rotateY(19deg); opacity: .82; }
+.be-card.pos-right { transform: translate(-50%,-50%) translateX(382px) scale(.82) rotateY(-19deg); opacity: .82; }
+.be-card.pos-mid {
+  z-index: 3;
+  box-shadow: 0 18px 0 #cbdcf2, 0 34px 52px rgba(29,41,71,.2), inset 0 4px 0 #fff;
+}
+.be-card.pos-hide {
+  opacity: 0; pointer-events: none; z-index: 1;
+  transform: translate(-50%,-50%) scale(.62) rotateY(28deg);
+}
+.be-card.pos-left:hover {
+  transform: translate(-50%,-50%) translateX(-372px) scale(.85) rotateY(10deg);
+  opacity: .95;
+}
+.be-card.pos-right:hover {
+  transform: translate(-50%,-50%) translateX(372px) scale(.85) rotateY(-10deg);
+  opacity: .95;
+}
+.be-card:focus-visible { outline: 3px solid #2f6fdd; outline-offset: 4px; }
+.be-c-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.be-idx { font: 700 10px/1 "Bahnschrift", "DIN Alternate", monospace; letter-spacing: 1.6px; opacity: .45; }
+.be-tag { font-size: 10px; font-weight: 900; padding: 2px 9px; border-radius: 999px; }
+.be-tag.cur {
+  background: #f2586a; color: #fff; border: 2px solid #1d2947;
+  box-shadow: 0 2px 0 #1d2947;
+}
+.be-c-name { font-size: 19px; font-weight: 900; line-height: 1.35; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.be-badge {
+  min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px;
+  background: #f2586a; color: #fff; border: 2px solid #1d2947;
+  box-shadow: 0 2px 0 #1d2947; font: 900 11.5px/20px "Bahnschrift", monospace;
+  text-align: center;
+}
+.be-c-last { font-size: 11px; opacity: .55; margin-top: 8px; }
+.be-c-stats { display: flex; gap: 22px; margin: 16px 0 12px; }
+.be-c-stats b { display: block; font: 900 30px/1.05 "Bahnschrift", "DIN Alternate", monospace; color: #1d2947; }
+.be-c-stats span { font-size: 11px; opacity: .55; }
+.be-c-bar { height: 10px; border-radius: 999px; background: #fffdf8; border: 2px solid #1d2947; overflow: hidden; }
+.be-c-bar i { display: block; height: 100%; background: #f2586a; }
+.be-c-time { margin-top: auto; padding-top: 14px; font-size: 11px; opacity: .5; }
+.be-enter {
+  display: none; margin-top: 14px; align-self: flex-start;
+  font-family: inherit; font-size: 14px; font-weight: 900; letter-spacing: 1px;
+  color: #fff; background: #e0475b; border: 3px solid #1d2947; border-radius: 16px;
+  padding: 10px 22px; cursor: pointer;
+  box-shadow: 0 6px 0 #a92c3e, 0 4px 0 #1d2947;
+  transition: transform .12s, box-shadow .12s, background .18s;
+}
+.be-card.pos-mid .be-enter { display: inline-block; }
+.be-enter:hover { background: #f2586a; }
+.be-enter:active { transform: translateY(6px); box-shadow: 0 0 0 #a92c3e, 0 0 0 #1d2947; }
+
+.be-nav {
+  position: absolute; bottom: 0; left: 50%;
+  width: 44px; height: 44px; border-radius: 50%; z-index: 6;
+  background: #fffdf8; border: 3px solid #1d2947; color: #1d2947;
+  font: 900 16px/1 inherit; cursor: pointer;
+  box-shadow: 0 5px 0 #1d2947;
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background .18s, color .18s;
+}
+.be-nav:hover {
+  background: #f2586a; color: #fff;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 0 #1d2947;
+}
+.be-nav:active { transform: translateY(5px); box-shadow: none; }
+.be-nav:focus-visible { outline: 3px solid #2f6fdd; outline-offset: 3px; }
+.be-nav.prev { margin-left: -118px; }
+.be-nav.next { margin-left: 74px; }
+.be-dots { display: flex; gap: 8px; justify-content: center; margin-top: 26px; min-height: 14px; align-items: center; }
+.be-dots i {
+  width: 10px; height: 10px; border-radius: 50%; display: block; cursor: pointer;
+  border: 2px solid #1d2947; background: #fffdf8;
+  transition: transform .18s, background .2s, box-shadow .2s;
+}
+.be-dots i:hover { transform: scale(1.25); }
+.be-dots i.on { background: #f2586a; box-shadow: 0 0 0 4px rgba(242,88,106,.16); }
+
+/* 平铺模式 */
+.be-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
+.be-grid .be-card {
+  position: static; transform: none !important; opacity: 1 !important;
+  width: auto; min-height: 280px;
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s;
+}
+.be-grid .be-card:hover {
+  transform: translateY(-6px) !important;
+  border-color: #0a4d8c;
+  box-shadow: 0 20px 0 #cbdcf2, 0 32px 46px rgba(29,41,71,.18), inset 0 4px 0 #fff;
+}
+.be-grid .be-card:hover .be-enter { background: #f2586a; }
+.be-grid .be-card.new {
+  grid-column: 1 / -1; min-height: 110px;
+  flex-direction: row; gap: 10px;
+}
+.be-grid .be-card.new .be-plus { margin-bottom: 0; }
+.be-grid .be-enter { display: inline-block; }
+.be-card.new {
+  align-items: center; justify-content: center; text-align: center;
+  background: #fdf7ec; border-style: dashed; box-shadow: none;
+}
+.be-card.new .be-plus {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px dashed #c9b79c; color: #9a8a72; font-size: 20px; margin-bottom: 10px;
+}
+.be-card.new:hover { background: #fff8ea; border-color: #1d2947; }
+.be-new-t { font-size: 13.5px; font-weight: 900; color: #1d2947; }
+.be-new-s { font-size: 11px; color: #9a8a72; margin-top: 4px; }
+.be-empty { text-align: center; padding: 60px 0; font-size: 13px; color: #9a8a72; }
+.be-footer { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #9a8a72; }
+.be-search {
+  font-family: inherit; font-size: 12px; color: #1d2947;
+  background: #fffdf8; border: 2px solid #1d2947; border-radius: 12px;
+  padding: 7px 12px; width: 170px; outline: 0;
+  box-shadow: 0 4px 0 #1d2947;
+}
+.be-search:focus { box-shadow: 0 0 0 3px rgba(47,111,221,.16), 0 4px 0 #1d2947; }
+
+/* 入口层深色模式 */
+html[data-theme="dark"] .board-entry {
+  background:
+    radial-gradient(900px 420px at 14% -6%, rgba(47,111,221,.22), transparent 60%),
+    radial-gradient(760px 380px at 92% 6%, rgba(224,71,91,.16), transparent 62%),
+    #0d1729;
+  color: #e8eefc;
+}
+html[data-theme="dark"] .board-entry::before {
+  background-image: radial-gradient(rgba(255,255,255,.07) 2px, transparent 2.4px);
+}
+html[data-theme="dark"] .be-title,
+html[data-theme="dark"] .be-head h2,
+html[data-theme="dark"] .be-c-name,
+html[data-theme="dark"] .be-c-stats b,
+html[data-theme="dark"] .be-new-t { color: #eef3ff; }
+html[data-theme="dark"] .be-sub,
+html[data-theme="dark"] .be-head p,
+html[data-theme="dark"] .be-user,
+html[data-theme="dark"] .be-footer,
+html[data-theme="dark"] .be-c-last,
+html[data-theme="dark"] .be-c-time,
+html[data-theme="dark"] .be-new-s,
+html[data-theme="dark"] .be-meta { color: #9fb0cd; }
+html[data-theme="dark"] .be-user .be-chip,
+html[data-theme="dark"] #be-logout,
+html[data-theme="dark"] .be-clay-btn,
+html[data-theme="dark"] .be-search {
+  background: #16233a; color: #e8eefc; border-color: #c9d6ee;
+  box-shadow: 0 4px 0 #060d18;
+}
+html[data-theme="dark"] .be-user .be-chip i { border-color: #0d1729; }
+html[data-theme="dark"] .be-card {
+  background: #16233a; color: #e8eefc; border-color: #c9d6ee;
+  box-shadow: 0 15px 0 rgba(0,0,0,.55), 0 28px 40px rgba(0,0,0,.45), inset 0 4px 0 rgba(255,255,255,.10);
+}
+html[data-theme="dark"] .be-card.pos-mid {
+  box-shadow: 0 18px 0 rgba(47,111,221,.4), 0 34px 52px rgba(0,0,0,.5), inset 0 4px 0 rgba(255,255,255,.14);
+}
+html[data-theme="dark"] .be-c-bar { background: rgba(255,255,255,.12); border-color: #c9d6ee; }
+html[data-theme="dark"] .be-dots i { border-color: #c9d6ee; background: #16233a; }
+html[data-theme="dark"] .be-dots i.on { background: #f2586a; }
+html[data-theme="dark"] .be-nav { background: #16233a; color: #e8eefc; border-color: #c9d6ee; box-shadow: 0 5px 0 #060d18; }
+html[data-theme="dark"] .be-grid .be-card:hover { border-color: #4d9be6; }
+html[data-theme="dark"] .be-card.new { background: #111d31; border-color: #6f7f9c; }
+html[data-theme="dark"] .be-card.new .be-plus { border-color: #6f7f9c; color: #9fb0cd; }
+
+@media (min-width: 1320px) {
+  .be-nav { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .be-nav.prev { left: calc(50% - 600px); margin-left: 0; }
+  .be-nav.next { left: auto; right: calc(50% - 600px); margin-left: 0; }
+  .be-nav:hover { transform: translateY(calc(-50% - 3px)); }
+  .be-nav:active { transform: translateY(calc(-50% + 5px)); box-shadow: none; }
+}
+@media (max-width: 980px) {
+  .be-card { width: 340px; }
+  .be-card.pos-left { transform: translate(-50%,-50%) translateX(-300px) scale(.78) rotateY(16deg); }
+  .be-card.pos-right { transform: translate(-50%,-50%) translateX(300px) scale(.78) rotateY(-16deg); }
+  .be-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .board-entry { padding: 18px 12px 30px; }
+  .be-card.pos-left, .be-card.pos-right, .be-nav { display: none; }
+  .be-card { width: calc(100vw - 56px); min-height: 280px; }
+  .be-deck { height: 370px; }
+  .be-head h2 { font-size: 22px; }
+  .be-grid { grid-template-columns: 1fr; }
+}
+
+
+/* ============================================================
+   表格切换动画
+   ============================================================ */
+.switch-toast {
+  position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  background: var(--brand); color: #fff;
+  padding: 9px 18px; border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+  box-shadow: 0 6px 20px rgba(10,77,140,.35);
+  opacity: 0; z-index: 1900; pointer-events: none;
+  transition: opacity .25s, transform .25s;
+}
+.switch-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.rail-item[data-board].is-pulsing {
+  animation: railCardPulse .7s ease-out;
+}
+@keyframes railCardPulse {
+  0% { box-shadow: 0 0 0 0 rgba(10,77,140,0); }
+  30% { box-shadow: 0 0 0 3px rgba(10,77,140,.35); transform: scale(1.02); }
+  100% { box-shadow: 0 0 0 0 rgba(10,77,140,0); transform: none; }
+}
+.board-btn.is-pulsing { animation: railCardPulse .7s ease-out; }
 .modal {
   background: var(--card); border-radius: var(--radius); padding: 20px;
   width: 100%; max-width: 520px; max-height: 85vh; overflow: auto;
@@ -856,7 +1480,7 @@ html[data-theme="dark"] { --pd-ok: #4ade80; --pd-ok-bg: rgba(74, 222, 128, .14);
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   background: var(--brand-blue); color: #fff; padding: 10px 18px;
-  border-radius: 8px; font-size: 13px; z-index: 1200; opacity: 0;
+  border-radius: 8px; font-size: 13px; z-index: 3000; opacity: 0;
   transition: opacity .2s; pointer-events: none;
 }
 .toast.show { opacity: 1; }
@@ -927,7 +1551,7 @@ html[data-theme="dark"] { --pd-ok: #4ade80; --pd-ok-bg: rgba(74, 222, 128, .14);
   /* 回收站面板 */
   .trash-modal { max-width: 760px; width: 92vw; }
   .trash-list { max-height: 52vh; overflow: auto; border: 1px solid var(--border-2); border-radius: 8px; margin-top: 10px; }
-  .trash-row { display: grid; grid-template-columns: 1.2fr 2fr .9fr 1fr 74px; gap: 8px; align-items: center; padding: 9px 10px; font-size: 12.5px; border-top: 1px solid var(--border); }
+  .trash-row { display: grid; grid-template-columns: 1.1fr 1.9fr .8fr 1fr 1fr 74px; gap: 8px; align-items: center; padding: 9px 10px; font-size: 12.5px; border-top: 1px solid var(--border); }
   .trash-row:first-child { border-top: none; }
   .trash-row.head { background: var(--card-2); font-weight: 600; color: var(--text-2); font-size: 12px; position: sticky; top: 0; }
   .trash-row .t-cust { font-weight: 600; color: var(--text-1); }
@@ -1372,6 +1996,46 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 </style>
 </head>
 <body>
+<!-- ============ 表格选择入口层 ============ -->
+<div class="board-entry" id="board-entry" hidden>
+  <div class="be-wrap">
+    <div class="be-top">
+      <div class="be-brand">
+        <img class="be-logo" id="be-logo" alt="FLAP">
+        <div>
+          <div class="be-title" data-i18n="appTitle">工厂反馈异常记录台</div>
+          <div class="be-sub">Issue Feedback Tracker</div>
+        </div>
+      </div>
+      <div class="be-user">
+        <span class="be-chip"><i></i><span id="be-user">—</span></span>
+        <button type="button" class="btn btn-sm" id="be-logout" data-i18n="roleLogout">退出登录</button>
+      </div>
+    </div>
+    <div class="be-head">
+      <div>
+        <h2 data-i18n="beTitle">选择表格</h2>
+        <p data-i18n="beSub">进入前先选一张表：数据、筛选项与看板互相独立。</p>
+      </div>
+      <div class="be-tools">
+        <span class="be-meta" id="be-meta"></span>
+        <input type="search" class="be-search" id="be-search" placeholder="搜索表格…" style="display:none">
+        <button type="button" class="be-clay-btn" id="be-new-btn" style="display:none">新建表格</button>
+        <button type="button" class="be-clay-btn" id="be-view-toggle">平铺全部</button>
+      </div>
+    </div>
+    <div class="be-stage" id="be-stage">
+      <div class="be-deck" id="be-grid"></div>
+      <button type="button" class="be-nav prev" id="be-prev" aria-label="上一张">←</button>
+      <button type="button" class="be-nav next" id="be-next" aria-label="下一张">→</button>
+      <div class="be-dots" id="be-dots"></div>
+    </div>
+    <div class="be-footer">
+      <span data-i18n="beFoot">点击卡片进入表格</span>
+      <span class="be-meta">CONCEPT · FLAP</span>
+    </div>
+  </div>
+</div>
 <div class="app">
   <!-- ============ 左侧竖排模块导航 ============ -->
   <aside class="rail">
@@ -1523,6 +2187,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       <div class="board-menu" id="board-menu" hidden>
         <div id="board-menu-list"></div>
         <div class="board-menu-sep"></div>
+        <button class="board-menu-item" id="btn-board-entry" data-i18n="boardAll">全部表格…</button>
         <button class="board-menu-item" id="btn-board-new" data-i18n="boardNew">新建表格</button>
         <button class="board-menu-item" id="btn-board-rename" data-i18n="boardRename">重命名当前表格</button>
         <button class="board-menu-item danger" id="btn-board-delete" data-i18n="boardDelete">删除当前表格</button>
@@ -1531,10 +2196,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     <div class="actions">
       <button class="btn btn-sm btn-excel" id="btn-export" data-i18n="export">导出 CSV</button>
       <div class="settings-dropdown">
-        <button class="btn btn-sm" id="btn-settings-menu" aria-haspopup="true" aria-expanded="false">
+        <button class="btn btn-sm only-admin" id="btn-settings-menu" aria-haspopup="true" aria-expanded="false">
           <span data-i18n="settingsMenu">参数设置</span> <span class="caret">▾</span>
         </button>
         <div class="settings-menu" id="settings-menu" hidden>
+          <button class="settings-item" id="btn-user-admin" data-i18n="userAdmin">用户管理</button>
+          <button class="settings-item" id="btn-audit-log" data-i18n="auditLog">操作日志</button>
           <button class="settings-item" id="btn-status-settings" data-i18n="statusSettings">状态设置</button>
           <button class="settings-item" id="btn-type-settings" data-i18n="typeSettings">类型设置</button>
           <button class="settings-item" id="btn-fu-status-settings" data-i18n="fuStatusSettings">跟进状态设置</button>
@@ -1559,6 +2226,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   </div>
   <section class="mod active" id="mod-feedback">
   <p class="subtitle" data-i18n="subtitle">快速记录工厂反馈的系统异常，数据已保存在服务器云端，刷新不丢失。</p>
+  <div class="sync-bar" id="sync-bar" hidden>
+    <span class="sync-dot"></span>
+    <span id="sync-status-text"></span>
+    <button class="btn btn-sm" id="btn-sync-now" data-i18n="syncNow">立即同步</button>
+    <button class="btn btn-sm" id="btn-notify-enable" hidden data-i18n="notifyEnable">开启桌面提醒</button>
+  </div>
 
   <!-- 表单 -->
   <section class="card form-card">
@@ -1970,6 +2643,105 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       modFeedback: '异常反馈', modDashboard: '数据看板', modFollowup: '跟进',
       dashDesc: '按等级 / 状态统计当前表格数据',
       railHint: '数据保存在本地与云端，刷新不丢失',
+      entryTitle: '工厂反馈异常记录台',
+      entrySub: '选择要进入的表格',
+      entryRoleGuest: '游客浏览',
+      entryRoleGuestHint: '仅查看与提交',
+      entryRoleLead: '跟进人进入',
+      entryRoleLeadHint: '可编辑全部内容',
+      entryPwdPlaceholder: '请输入密码',
+      entryPwdWrong: '密码不正确',
+      entryPwdRequired: '此表需密码',
+      entryRemember: '在此设备记住 7 天',
+      entryEnterBtn: '进 入',
+      entryFreeBoard: '免密码',
+      roleTagGuest: '游客',
+      roleTagLead: '跟进人',
+      roleTagVisitor: '游客',
+      roleTagFollower: '跟进人',
+      roleTagAdmin: '管理员',
+      roleGuestHint: '游客模式：仅可查看与提交',
+      roleUpgrade: '升级为跟进人',
+      roleUpgradePwdPlaceholder: '请输入跟进人密码',
+      roleLogout: '退出登录',
+      logoutConfirm: '确定退出当前账号吗？',
+      boardAll: '全部表格…',
+      beTitle: '选择表格',
+      beSub: '进入前先选一张表：数据、筛选项与看板互相独立。',
+      beCurrent: '当前使用',
+      bePending: '待处理',
+      beRecords: '条记录',
+      beUpdated: '最近更新',
+      beEnter: '进入 →',
+      beNew: '新建表格',
+      beNewSub: '复制状态 / 类型 / 跟进配置',
+      beExpand: '平铺全部',
+      beCollapse: '收起卡片',
+      beSearch: '搜索表格…',
+      beLastBy: '操作人',
+      beFoot: '← → 或拖动切换 · 点击卡片进入表格',
+      beNoData: '暂无记录',
+      beBoards: '张表格',
+      loginSub: '请输入名字与密码',
+      loginTitle: '登录，继续今天的异常追踪',
+      loginDaily: '每日签到',
+      loginForgot: '忘记密码？',
+      loginForgotTip: '请联系管理员 Shane Mo 重新修改密码',
+      loginChangePwd: '修改密码',
+      pwdChangeTitle: '修改登录密码',
+      pwdOld: '旧密码',
+      pwdNew: '新密码（至少 6 位）',
+      pwdConfirm: '确认新密码',
+      pwdMismatch: '两次输入的新密码不一致',
+      pwdWeak: '新密码至少 6 位',
+      pwdSame: '新密码不能与旧密码相同',
+      pwdChanged: '密码已修改，请用新密码重新登录',
+      pwdLocked: '尝试次数过多，请 5 分钟后再试',
+      loginLocked: '尝试次数过多，请 5 分钟后再试',
+      loginName: '名字',
+      loginNamePlaceholder: '例如 Shane',
+      loginPassword: '密码',
+      loginPasswordPlaceholder: '请输入密码',
+      loginBtn: '登 录',
+      loginRemember: '记住我（30 天）',
+      loginRequired: '请填写名字和密码',
+      loginNoUser: '查无此人，请联系管理员',
+      loginBadPwd: '密码不正确',
+      loginDisabled: '该账号已停用',
+      loginNetErr: '无法连接服务器，请检查网络',
+      loginNeedCloud: '未配置云端，无法登录',
+      userAdmin: '用户管理',
+      userAdminTitle: '用户管理',
+      userAdd: '新增',
+      userColDept: '部位类别',
+      userColName: '名字',
+      userColPwd: '密码',
+      userColRole: '身份',
+      userEmpty: '暂无用户',
+      userAdded: '已新增用户',
+      userUpdated: '已更新',
+      userDisabledMsg: '已停用',
+      userEnabledMsg: '已启用',
+      userDisable: '停用',
+      userEnable: '启用',
+      userEditRole: '改身份',
+      userResetPwd: '改密码',
+      userRename: '改名',
+      userRenamePrompt: '修改用户名',
+      userDelete: '删除',
+      userDeleteConfirm: '确定删除用户「{0}」？删除后该账号无法登录，历史操作记录仍会保留。',
+      userDeleted: '用户已删除',
+      userCannotDeleteSelf: '不能删除当前登录的账号',
+      userLastAdmin: '至少需要保留一个管理员',
+      userNameTaken: '该用户名已存在',
+      userPwdPrompt: '输入新密码（至少 6 位）',
+      userRolePrompt: '输入身份：visitor / follower / admin',
+      userNoPermission: '只有管理员可以操作',
+      auditLog: '操作日志',
+      auditLogTitle: '操作日志（最近 100 条）',
+      auditEmpty: '暂无记录',
+      auditBy: '操作人',
+      boardSwitchToast: '已切换到',
       adminPassTitle: '请输入管理口令',
       adminPassHint: '该操作会影响全局配置或批量数据，请输入管理口令后继续。',
       adminPassWrong: '口令不正确，请重试。',
@@ -1978,7 +2750,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       dateChangeHint: '原日期 {from} → 新日期 {to}',
       dateChangePh: '请填写变更原因（必填）',
       dateReasonRequired: '请填写变更原因',
-      dateLogTip: '原日期 {from} → {to}，原因：{reason}',
+      dateLogTip: '原日期 {from} → {to}，原因：{reason}（操作人：{by}）',
       dateLogBadge: '原 {d}',
       dateLogTitle: '日期变更记录',
       dashChart: '分布统计',
@@ -2004,7 +2776,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       companyZh: '东莞晶苑毛织制衣有限公司',
       errCustomer: '请填写工厂名称', errDesc: '请填写异常描述', errType: '请选择异常类型',
       descPlaceholder: "1. Who record here?\n2. What background and description is this issue?\n3. What's your requirement of this issue?",
-      submit: '提交记录', save: '保存', cancel: '取消', edit: '编辑', delete: '删除',
+      submit: '提交记录', save: '保存', cancel: '取消', edit: '编辑', delete: '删除', close: '关闭',
       markResolved: '标记为已处理', markPending: '标记为未处理',
       edited: '已编辑', remarks: '备注', addRemark: '添加备注', noRemarks: '暂无备注',
       remarkPlaceholder: "Please write who is remarking here. Example 'Shane:XXXXX'",
@@ -2057,10 +2829,31 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       editIssue: '编辑异常记录', editFormTitle: '编辑记录',
       categoryAutoHint: '自动取自异常类型，点击可自行输入',
       editLog: '编辑记录', logCreate: '创建了该记录', logEmpty: '暂无编辑记录', lastEdit: '最近编辑',
+      logRemarkAdd: '新增备注', logRemarkDel: '删除备注', logAttachAdd: '上传附件', logAttachDel: '删除附件',
+      logDelete: '删除记录（移入回收站）', logRestore: '从回收站恢复记录',
+      createdByLabel: '录入', lastModifiedBy: '最后修改', deletedBy: '删除人', lastCleared: '最近清空',
+      syncJustNow: '刚刚已同步', syncMinutesAgo: '{n} 分钟前已同步', syncHoursAgo: '{n} 小时前已同步',
+      syncNever: '尚未同步', syncNow: '立即同步', syncBusy: '正在同步…', syncEditing: '编辑中 · 已加速',
+      notifyEnable: '开启桌面提醒', notifyEnabled: '已开启桌面提醒', notifyDenied: '浏览器拒绝了通知权限',
+      notifyOne: '新异常提醒', notifyMany: '{n} 条新异常', notifyGoto: '定位', notifyBy: '提交人',
+      notifyOtherBoard: '该记录在其它表格中，请切换后查看',
+      conflictTitle: '这条记录刚被别人改过',
+      conflictBody: '以下字段这段时间内也被修改：{fields}。继续保存会覆盖对方的改动，建议先点「立即同步」看最新内容。',
+      conflictOverwrite: '用我的覆盖',
+      colResizeHint: '拖动调整列宽，双击恢复默认',
+      syncNowOk: '已同步到最新', syncNowFail: '同步失败，请检查网络',
       fieldIeReqStatus: 'IE Req状态', fieldFsDate: 'FS日期', fieldDevDate: 'DEV日期',
       fieldFtDate: 'FT日期', fieldDeadlineStatus: 'Deadline状态',
       remarkDateFrom: '备注开始', remarkDateTo: '备注结束',
       integrations: '邮箱与集成',
+      boardPwdSettings: '密码管理（当前表格）',
+      boardPwdTitle: '密码管理',
+      boardPwdLead: '跟进人密码（必填）',
+      boardPwdLeadHint: '用于跟进人模式进入此表格',
+      boardPwdGuest: '游客密码（可留空）',
+      boardPwdGuestHint: '留空 = 游客免密浏览',
+      boardPwdSave: '保存',
+      boardPwdSaved: '密码已保存',
       integrationsHint: '通过 Pipedream Connect 授权 Outlook 等账号。授权凭据保存在 Pipedream，不经过本页面。',
       pdRefresh: '刷新',
       pdConnect: '连接 Outlook',
@@ -2114,6 +2907,105 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       modFeedback: 'Feedback', modDashboard: 'Dashboard', modFollowup: 'Follow-up',
       dashDesc: 'Level / status counts for the current sheet',
       railHint: 'Saved locally and in the cloud',
+      entryTitle: 'FLAP Factory Feedback',
+      entrySub: 'Choose a board to enter',
+      entryRoleGuest: 'Guest View',
+      entryRoleGuestHint: 'View only + submit',
+      entryRoleLead: 'Lead Access',
+      entryRoleLeadHint: 'Full edit access',
+      entryPwdPlaceholder: 'Board password',
+      entryPwdWrong: 'Incorrect password',
+      entryPwdRequired: 'Password required',
+      entryRemember: 'Remember for 7 days',
+      entryEnterBtn: 'ENTER',
+      entryFreeBoard: 'No pwd',
+      roleTagGuest: 'Guest',
+      roleTagLead: 'Lead',
+      roleTagVisitor: 'Visitor',
+      roleTagFollower: 'Follower',
+      roleTagAdmin: 'Admin',
+      roleGuestHint: 'Guest mode: view + submit only',
+      roleUpgrade: 'Upgrade to Lead',
+      roleUpgradePwdPlaceholder: 'Lead password',
+      roleLogout: 'Sign out',
+      logoutConfirm: 'Sign out of the current account?',
+      boardAll: 'All boards…',
+      beTitle: 'Choose a board',
+      beSub: 'Pick a board to start: each keeps its own issues, filters and dashboard.',
+      beCurrent: 'In use',
+      bePending: 'pending',
+      beRecords: 'records',
+      beUpdated: 'Updated',
+      beEnter: 'Enter →',
+      beNew: 'New board',
+      beNewSub: 'Copies status, type and follow-up settings',
+      beExpand: 'Show all',
+      beCollapse: 'Collapse',
+      beSearch: 'Search boards…',
+      beLastBy: 'By',
+      beFoot: 'Use ← → or swipe to switch · click a card to enter',
+      beNoData: 'No records',
+      beBoards: 'boards',
+      loginSub: 'Enter your name and password',
+      loginTitle: 'Sign in and keep tracking exceptions',
+      loginDaily: 'Daily check-in',
+      loginForgot: 'Forgot password?',
+      loginForgotTip: 'Contact administrator Shane Mo to reset your password',
+      loginChangePwd: 'Change password',
+      pwdChangeTitle: 'Change password',
+      pwdOld: 'Current password',
+      pwdNew: 'New password (min 6 chars)',
+      pwdConfirm: 'Confirm new password',
+      pwdMismatch: 'The two new passwords do not match',
+      pwdWeak: 'New password must be at least 6 characters',
+      pwdSame: 'New password must differ from the current one',
+      pwdChanged: 'Password changed. Please sign in again.',
+      pwdLocked: 'Too many attempts. Try again in 5 minutes.',
+      loginLocked: 'Too many attempts. Try again in 5 minutes.',
+      loginName: 'Name',
+      loginNamePlaceholder: 'e.g. Shane',
+      loginPassword: 'Password',
+      loginPasswordPlaceholder: 'Enter password',
+      loginBtn: 'SIGN IN',
+      loginRemember: 'Remember me (30 days)',
+      loginRequired: 'Please fill in both fields',
+      loginNoUser: 'User not found, contact admin',
+      loginBadPwd: 'Incorrect password',
+      loginDisabled: 'This account is disabled',
+      loginNetErr: 'Cannot reach server, check network',
+      loginNeedCloud: 'Cloud not configured, cannot sign in',
+      userAdmin: 'Users',
+      userAdminTitle: 'User Management',
+      userAdd: 'Add',
+      userColDept: 'Dept',
+      userColName: 'Name',
+      userColPwd: 'Password',
+      userColRole: 'Role',
+      userEmpty: 'No users',
+      userAdded: 'User added',
+      userUpdated: 'Updated',
+      userDisabledMsg: 'Disabled',
+      userEnabledMsg: 'Enabled',
+      userDisable: 'Disable',
+      userEnable: 'Enable',
+      userEditRole: 'Role',
+      userResetPwd: 'Password',
+      userRename: 'Rename',
+      userRenamePrompt: 'Rename user',
+      userDelete: 'Delete',
+      userDeleteConfirm: 'Delete user "{0}"? They can no longer sign in; history records are kept.',
+      userDeleted: 'User deleted',
+      userCannotDeleteSelf: 'You cannot delete the signed-in account',
+      userLastAdmin: 'At least one admin must remain',
+      userNameTaken: 'This name is already taken',
+      userPwdPrompt: 'New password (min 6 chars)',
+      userRolePrompt: 'Role: visitor / follower / admin',
+      userNoPermission: 'Admin only',
+      auditLog: 'Audit Log',
+      auditLogTitle: 'Audit Log (latest 100)',
+      auditEmpty: 'No records',
+      auditBy: 'By',
+      boardSwitchToast: 'Switched to',
       adminPassTitle: 'Admin passcode required',
       adminPassHint: 'This action changes global settings or bulk data. Enter the admin passcode to continue.',
       adminPassWrong: 'Incorrect passcode, please try again.',
@@ -2122,7 +3014,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       dateChangeHint: 'Original {from} → new {to}',
       dateChangePh: 'Reason for the change (required)',
       dateReasonRequired: 'Please enter a reason',
-      dateLogTip: 'Original {from} → {to}, reason: {reason}',
+      dateLogTip: 'Original {from} → {to}, reason: {reason} (by {by})',
       dateLogBadge: 'Was {d}',
       dateLogTitle: 'Date change log',
       dashChart: 'Distribution',
@@ -2148,7 +3040,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       companyZh: 'Dongguan Crystal Knitting & Garment Co., Ltd.',
       errCustomer: 'Factory name is required', errDesc: 'Description is required', errType: 'Please select a type',
       descPlaceholder: "1. Who record here?\n2. What background and description is this issue?\n3. What's your requirement of this issue?",
-      submit: 'Submit', save: 'Save', cancel: 'Cancel', edit: 'Edit', delete: 'Delete',
+      submit: 'Submit', save: 'Save', cancel: 'Cancel', edit: 'Edit', delete: 'Delete', close: 'Close',
       markResolved: 'Mark resolved', markPending: 'Mark pending',
       edited: 'edited', remarks: 'Remarks', addRemark: 'Add remark', noRemarks: 'No remarks',
       remarkPlaceholder: "Please write who is remarking here. Example 'Shane:XXXXX'",
@@ -2201,10 +3093,31 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       editIssue: 'Edit Issue', editFormTitle: 'Edit issue',
       categoryAutoHint: 'Auto-filled from issue type. Click to type your own.',
       editLog: 'Edit History', logCreate: 'Created this record', logEmpty: 'No edits yet', lastEdit: 'Last edited',
+      logRemarkAdd: 'Remark added', logRemarkDel: 'Remark deleted', logAttachAdd: 'Attachment uploaded', logAttachDel: 'Attachment deleted',
+      logDelete: 'Deleted record (moved to trash)', logRestore: 'Restored record from trash',
+      createdByLabel: 'Created by', lastModifiedBy: 'Last modified by', deletedBy: 'Deleted by', lastCleared: 'Last cleared',
+      syncJustNow: 'Synced just now', syncMinutesAgo: 'Synced {n} min ago', syncHoursAgo: 'Synced {n} h ago',
+      syncNever: 'Not synced yet', syncNow: 'Sync now', syncBusy: 'Syncing…', syncEditing: 'Editing · faster sync',
+      notifyEnable: 'Enable desktop alerts', notifyEnabled: 'Desktop alerts on', notifyDenied: 'Notification permission denied',
+      notifyOne: 'New issue', notifyMany: '{n} new issues', notifyGoto: 'Go', notifyBy: 'by',
+      notifyOtherBoard: 'That record is in another board',
+      conflictTitle: 'Someone else just changed this record',
+      conflictBody: 'These fields were also changed meanwhile: {fields}. Saving now will overwrite their change. Consider clicking "Sync now" first.',
+      conflictOverwrite: 'Overwrite with mine',
+      colResizeHint: 'Drag to resize, double-click to reset',
+      syncNowOk: 'Up to date', syncNowFail: 'Sync failed, check your network',
       fieldIeReqStatus: 'IE Req Status', fieldFsDate: 'FS Date', fieldDevDate: 'DEV Date',
       fieldFtDate: 'FT Date', fieldDeadlineStatus: 'Deadline Status',
       remarkDateFrom: 'Remarks from', remarkDateTo: 'Remarks to',
       integrations: 'Email & Integrations',
+      boardPwdSettings: 'Board password (current)',
+      boardPwdTitle: 'Board password',
+      boardPwdLead: 'Lead password (required)',
+      boardPwdLeadHint: 'Required for lead access to this board',
+      boardPwdGuest: 'Guest password (optional)',
+      boardPwdGuestHint: 'Leave blank = guest access without password',
+      boardPwdSave: 'Save',
+      boardPwdSaved: 'Saved',
       integrationsHint: 'Authorize Outlook and other accounts via Pipedream Connect. Credentials are stored by Pipedream, never by this page.',
       pdRefresh: 'Refresh',
       pdConnect: 'Connect Outlook',
@@ -2234,7 +3147,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     statRows: load(KEYS.statRows, {}),
     selMode: false,
     selSet: {},
-    waitNewCount: 0
+    waitNewCount: 0,
+    role: null,                      // 'visitor' / 'follower' / 'admin'；null = 未登录
+    user: null                       // { id, name, dept, role }，登录后写入
   };
 
   /* =========================================================
@@ -2340,6 +3255,86 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     HISTORY_FIELDS.forEach(function (f) { snap[f.key] = histGet(issue, f.key); });
     return snap;
   }
+  // 当前操作人：登录账号名 + 部门类别（所有日志统一署名）
+  function actorInfo() {
+    var u = state.user || {};
+    return { id: u.id || '', name: u.name || '', dept: u.dept || '' };
+  }
+  function actorText(a) {
+    a = a || actorInfo();
+    return a.name + (a.dept ? ' · ' + a.dept : '');
+  }
+  // 用户目录缓存：用于把历史里的 byId 解析为「当前」姓名（改名后旧记录也能刷新）
+  var USERDIR_KEY = 'feedback-issues-userdir';
+  var _userDir = null;
+  function userDir() {
+    if (_userDir) return _userDir;
+    try { _userDir = JSON.parse(localStorage.getItem(USERDIR_KEY) || '{}') || {}; } catch (e) { _userDir = {}; }
+    return _userDir;
+  }
+  function rememberUser(u) {
+    if (!u || !u.id) return;
+    var m = userDir();
+    m[u.id] = { name: u.name || '', dept: u.dept || '' };
+    try { localStorage.setItem(USERDIR_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function userLabelById(id) {
+    if (!id) return '';
+    var d = userDir()[id];
+    if (!d) return '';
+    return d.name + (d.dept ? ' · ' + d.dept : '');
+  }
+  // 读取日志条目的操作人：优先 byId 反查当前姓名，其次结构化字段，最后回退旧 by 字符串
+  function histActor(e) {
+    if (!e) return '';
+    if (e.byId) {
+      var cur = userLabelById(e.byId);
+      if (cur) return cur;
+    }
+    if (e.byName || e.byDept) return (e.byName || '') + (e.byDept ? ' · ' + e.byDept : '');
+    return e.by || '';
+  }
+  // 记录录入人（含 id，便于改名后刷新展示）
+  function creatorLabel(i) {
+    if (!i) return '';
+    if (i.createdById) {
+      var cur = userLabelById(i.createdById);
+      if (cur) return cur;
+    }
+    if (i.createdBy) return i.createdBy;
+    // 旧记录没有录入人字段时，回退到创建日志里的操作人
+    var hs = i.history || [];
+    for (var k = 0; k < hs.length; k++) {
+      if (hs[k] && hs[k].op === 'create') return histActor(hs[k]);
+    }
+    return '';
+  }
+  // 改名后同步署名：刷新本地用户目录，并回填各表记录里同 id 的旧姓名
+  function applyRenamedUser(id, name) {
+    var prev = userDir()[id] || {};
+    rememberUser({ id: id, name: name, dept: prev.dept || '' });
+    function patchList(arr) {
+      (arr || []).forEach(function (it) {
+        if (!it) return;
+        if (it.createdById === id) it.createdByName = name;
+        (it.history || []).forEach(function (h) { if (h && h.byId === id) h.byName = name; });
+        (it.remarks || []).forEach(function (r) { if (r && r.byId === id) r.byName = name; });
+        (it.attachments || []).forEach(function (a) { if (a && a.byId === id) a.byName = name; });
+      });
+    }
+    boardsList().forEach(function (b) {
+      var key = b.id === DEFAULT_BOARD_ID ? BASE_KEYS.issues : BASE_KEYS.issues + ':' + b.id;
+      if (key === KEYS.issues) { patchList(state.issues); return; }
+      var arr = load(key, null);
+      if (!Array.isArray(arr)) return;
+      patchList(arr);
+      try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) {}
+    });
+    patchList(state.issues);
+    if (state.user && state.user.id === id) state.user.name = name;
+    saveIssues();
+    try { render(); renderBoardEntry(); } catch (e) {}
+  }
   // 修改前快照、修改后调用：diff 出变化字段写入 history；无变化不记
   function appendHistory(issue, before) {
     if (!issue || !before) return;
@@ -2352,8 +3347,20 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       changes.push({ k: f.key, f: String(from).slice(0, 300), to: String(to).slice(0, 300) });
     });
     if (!changes.length) return;
+    var a = actorInfo();
     issue.history = issue.history || [];
-    issue.history.push({ t: Date.now(), c: changes });
+    issue.history.push({ t: Date.now(), by: actorText(a), byId: a.id, byName: a.name, byDept: a.dept, c: changes });
+    if (issue.history.length > HISTORY_LIMIT) issue.history = issue.history.slice(issue.history.length - HISTORY_LIMIT);
+  }
+  // 记录非字段类操作（备注、附件），memo 为内容摘要
+  function appendOp(issue, op, memo) {
+    if (!issue) return;
+    var a = actorInfo();
+    issue.history = issue.history || [];
+    issue.history.push({
+      t: Date.now(), op: op, m: String(memo || '').slice(0, 160),
+      by: actorText(a), byId: a.id, byName: a.name, byDept: a.dept, c: []
+    });
     if (issue.history.length > HISTORY_LIMIT) issue.history = issue.history.slice(issue.history.length - HISTORY_LIMIT);
   }
   // 多设备合并：按时间+首条变更去重、升序、裁到上限
@@ -2384,14 +3391,27 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (key === 'occurredAt') return formatTime(val);
     return val;
   }
-  function historyEntrySummary(e) {
+  // 单条日志的文字摘要（字段修改 / 备注 / 附件 / 创建）
+  function histOpSummary(e) {
     if (!e) return '';
     if (e.op === 'create') return t('logCreate');
+    if (e.op === 'remark-add') return t('logRemarkAdd') + (e.m ? '：' + e.m : '');
+    if (e.op === 'remark-del') return t('logRemarkDel') + (e.m ? '：' + e.m : '');
+    if (e.op === 'attach-add') return t('logAttachAdd') + (e.m ? '：' + e.m : '');
+    if (e.op === 'attach-del') return t('logAttachDel') + (e.m ? '：' + e.m : '');
+    if (e.op === 'delete') return t('logDelete') + (e.m ? '：' + e.m : '');
+    if (e.op === 'restore') return t('logRestore') + (e.m ? '：' + e.m : '');
     var cs = e.c || [];
     if (!cs.length) return '';
     var c0 = cs[0];
     var s = histFieldLabel(c0.k) + ': ' + histValText(c0.k, c0.f) + ' → ' + histValText(c0.k, c0.to);
     if (cs.length > 1) s += ' (+' + (cs.length - 1) + ')';
+    return s;
+  }
+  function historyEntrySummary(e) {
+    var s = histOpSummary(e);
+    var actor = histActor(e);
+    if (actor) s += (s ? '\n' : '') + t('auditBy') + '：' + actor;
     return s;
   }
   // 点击「已编辑」弹出完整变更时间线（倒序）
@@ -2404,19 +3424,32 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       body = '<div style="color:var(--text-3);font-size:13px;padding:12px 0">' + escapeHtml(t('logEmpty')) + '</div>';
     } else {
       body = '<ul class="log-list">' + list.map(function (e) {
-        var lines = e.op === 'create'
-          ? '<li class="log-change">' + escapeHtml(t('logCreate')) + '</li>'
-          : (e.c || []).map(function (c) {
-              return '<li class="log-change"><span class="log-field">' + escapeHtml(histFieldLabel(c.k)) + '</span>' +
-                '<span class="log-from">' + escapeHtml(histValText(c.k, c.f)) + '</span>' +
-                ' → <span class="log-to">' + escapeHtml(histValText(c.k, c.to)) + '</span></li>';
-            }).join('');
-        return '<li class="log-item"><div class="log-time">' + formatTime(e.t) + '</div><ul class="log-changes">' + lines + '</ul></li>';
+        var lines;
+        if (e.op && e.op !== 'create') {
+          // 备注 / 附件等非字段操作
+          lines = '<li class="log-change">' + escapeHtml(histOpSummary(e)) + '</li>';
+        } else if (e.op === 'create') {
+          lines = '<li class="log-change">' + escapeHtml(t('logCreate')) + '</li>';
+        } else {
+          lines = (e.c || []).map(function (c) {
+            return '<li class="log-change"><span class="log-field">' + escapeHtml(histFieldLabel(c.k)) + '</span>' +
+              '<span class="log-from">' + escapeHtml(histValText(c.k, c.f)) + '</span>' +
+              ' → <span class="log-to">' + escapeHtml(histValText(c.k, c.to)) + '</span></li>';
+          }).join('');
+        }
+        var actor = histActor(e) || '—';
+        return '<li class="log-item">' +
+          '<div class="log-meta"><span class="log-time">' + formatTime(e.t) + '</span>' +
+          '<span class="log-by">' + escapeHtml(t('auditBy')) + '：' + escapeHtml(actor) + '</span></div>' +
+          '<ul class="log-changes">' + lines + '</ul></li>';
       }).join('') + '</ul>';
     }
     mask.innerHTML =
       '<div class="modal" style="max-width:520px">' +
         '<h3>' + escapeHtml(t('editLog')) + '</h3>' +
+        (list.length ? '<div style="font-size:12px;color:var(--text-3);margin:-6px 0 10px">' +
+          escapeHtml(t('lastModifiedBy')) + '：' + escapeHtml(histActor(list[0]) || '—') + ' · ' + formatTime(list[0].t) +
+          '</div>' : '') +
         '<div class="log-body">' + body + '</div>' +
         '<div class="modal-footer"><button type="button" class="btn" id="log-close">' + escapeHtml(t('close')) + '</button></div>' +
       '</div>';
@@ -2477,12 +3510,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   var CLOUD_KV_SNAP_STORE = 'feedback-issues-cloud-kv-snap';
   var CLOUD_DELETED_STORE = 'feedback-issues-cloud-deleted';
   var CLOUD_TOMB_STORE = 'feedback-issues-cloud-tomb';
-  // 轮询间隔（档位 C：前台秒级 2s，后台保留 15s 省配额；写入后 5s 内追加一次立即确认）
-  var CLOUD_POLL_FOREGROUND_MS = 2000;
-  var CLOUD_POLL_BACKGROUND_MS = 15000;
+  var CLOUD_LAST_SYNC_STORE = 'feedback-issues-cloud-last-sync';
+  // 轮询节奏（三档）：可见且 60s 内有操作 → 10s；可见但空闲 → 60s；页面隐藏 → 完全停止
+  var CLOUD_POLL_ACTIVE_MS = 10000;
+  var CLOUD_POLL_IDLE_MS = 60000;
+  var CLOUD_POLL_EDIT_MS = 5000;      // 正在编辑某条记录时临时提速，缩小与他人撞车的窗口
+  var CLOUD_ACTIVE_WINDOW_MS = 60000;
   var CLOUD_PUSH_DEBOUNCE_MS = 600;
   var CLOUD_PUSH_CONFIRM_WINDOW_MS = 5000;  // 本地写入后 5s 内，push 成功即追加一次 pull，秒级确认云端落库
-  var CLOUD_PULL_LOOKBACK_MS = 2000;       // 拉取回退窗口：轮询已 2s 节奏，容错即可收紧
+  var CLOUD_PULL_LOOKBACK_MS = 2000;       // 拉取回退窗口：轮询已放宽到 10s 级，2s 容错足够
 
   // 上云的共享配置（其余 localStorage 键为每浏览器独立的偏好，不上云）
   var CLOUD_KV_SCOPED = ['statuses', 'fuStatuses', 'types', 'statOrder', 'statRows', 'customCards'];
@@ -2511,6 +3547,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     pushedAttach: {},  // 已上传到远端的附件 id
     pushTimer: null,
     pollTimer: null,
+    pollInterval: 0,       // 当前档位的间隔；0 = 已停表
+    pollBound: false,      // 事件监听只绑定一次，避免重复 tick
+    lastActiveAt: 0,       // 最近一次用户操作时间：判断走高频档还是空闲档
+    probeTimer: null,      // 探新定时器（只查“有没有新记录”，与数据同步分开）
+    probeBound: false,
+    probing: false,
+    maxUpdated: null,      // 已见过的最新 updated_at，用于判断有没有新数据
+    newIds: [],            // 本轮合并中新出现的记录 id
+    notifyReady: false,    // 启动拉取完成前不提醒，避免把历史记录全弹一遍
     lastLocalWrite: 0,     // 最近一次本地写入时间戳：用于判断是否需要写入后立即 pull 确认
     confirmTimer: null     // 写入后立即 pull 的一次性定时器
   };
@@ -2547,6 +3592,558 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     return out;
   }
 
+  /* =========================================================
+   * 表格入口层 + 游客/跟进人权限
+   * ========================================================= */
+  var SESSION_KEY = 'feedback-issues-session';
+  var SESSION_DAYS = 30;
+
+  // 三档身份：visitor 游客 / follower 跟进人 / admin 管理员
+  function currentRole() { return (state.user && state.user.role) || null; }
+  function canEdit() { var r = currentRole(); return r === 'follower' || r === 'admin'; }
+  function isAdmin() { return currentRole() === 'admin'; }
+  function hasCloud() { return !!SUPABASE_URL; }
+
+  function roleLabel(role) {
+    if (role === 'admin') return t('roleTagAdmin');
+    if (role === 'follower') return t('roleTagFollower');
+    return t('roleTagVisitor');
+  }
+  function userLabel() {
+    var u = state.user;
+    if (!u) return '';
+    return u.name + (u.dept ? ' · ' + u.dept : '') + ' · ' + roleLabel(u.role);
+  }
+
+  // 调用 Supabase 函数（RPC）
+  function rpc(fn, body) {
+    return cloudJson('/rpc/' + fn, {
+      method: 'POST',
+      body: JSON.stringify(body || {})
+    });
+  }
+
+  function checkSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (s && s.name && s.role && s.expireAt && Date.now() < s.expireAt) {
+        state.user = { id: s.id, name: s.name, dept: s.dept, role: s.role };
+        rememberUser(state.user);
+        state.role = s.role;
+        document.body.setAttribute('data-role', s.role);
+        renderRoleBadge();
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function saveSession(u, remember) {
+    if (!remember) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        id: u.id, name: u.name, dept: u.dept, role: u.role,
+        expireAt: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
+      }));
+    } catch (e) {}
+  }
+
+  function clearSession() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
+
+  function showLoginMask() {
+    if (document.getElementById('login-mask')) return;
+    var weekHtml = '';
+    for (var wi = 0; wi < 7; wi++) weekHtml += '<i></i>';
+    var mask = document.createElement('div');
+    mask.id = 'login-mask';
+    mask.className = 'login-mask';
+    mask.innerHTML =
+      '<button type="button" class="login-lang" id="login-lang">' + (lang === 'en' ? '中文' : 'EN') + '</button>' +
+      '<div class="login-card">' +
+        '<div class="login-panel">' +
+          '<div class="login-studs"><i></i><i></i><i></i></div>' +
+          '<div class="login-brand-row">' +
+            '<img class="login-logo" src="' + LOGO_FAP + '" alt="FLAP">' +
+            '<span class="login-level">LEVEL 1</span>' +
+          '</div>' +
+          '<h1 class="login-title" id="login-title">' + t('loginTitle') + '</h1>' +
+        '</div>' +
+        '<div class="login-body">' +
+          '<div class="login-week" id="login-week">' + weekHtml +
+            '<span class="login-daily" id="login-daily">' + t('loginDaily') + '</span>' +
+          '</div>' +
+          '<div class="login-field">' +
+            '<label id="login-lbl-name">' + t('loginName') + '</label>' +
+            '<input type="text" id="login-name" autocomplete="username" placeholder="' + t('loginNamePlaceholder') + '">' +
+          '</div>' +
+          '<div class="login-field">' +
+            '<label id="login-lbl-pwd">' + t('loginPassword') + '</label>' +
+            '<div class="login-pwd-wrap">' +
+              '<input type="password" id="login-password" autocomplete="current-password" placeholder="' + t('loginPasswordPlaceholder') + '">' +
+              '<span class="show" id="login-show-pwd">👁</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="login-row">' +
+            '<span class="login-remember" id="login-remember-wrap">' +
+              '<span class="cb on" id="login-remember-cb">✓</span>' +
+              '<span id="login-remember-txt">' + t('loginRemember') + '</span>' +
+            '</span>' +
+            '<span class="login-links">' +
+              '<span class="login-forgot" id="login-change-pwd">' + t('loginChangePwd') + '</span>' +
+              '<span class="login-forgot" id="login-forgot">' + t('loginForgot') + '</span>' +
+            '</span>' +
+          '</div>' +
+          '<button type="button" class="login-btn" id="login-submit">' + t('loginBtn') + '</button>' +
+          '<div class="login-err" id="login-err"></div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+
+    // 背景糖果碎屑（方案二）
+    var candies = [
+      ['c', 42, 12, 8, '#ffd166', '12deg'],
+      ['o', 66, 83, 15, '#2f6fdd', '-8deg'],
+      ['p', 60, 17, 73, '#7fd3c0', '24deg'],
+      ['s', 26, 69, 82, '#f2586a', '0deg'],
+      ['c', 22, 34, 33, '#f2586a', '0deg'],
+      ['c', 34, 89, 59, '#2f6fdd', '0deg'],
+      ['p', 76, 9, 43, '#ffe6a8', '-16deg'],
+      ['c', 16, 72, 19, '#ffb3bd', '0deg'],
+      ['o', 46, 5, 63, '#ffd166', '6deg'],
+      ['s', 18, 46, 17, '#7fd3c0', '0deg']
+    ];
+    candies.forEach(function (it) {
+      var el = document.createElement('span');
+      el.className = 'login-candy ' + it[0];
+      var w = it[1];
+      var h = it[0] === 'p' ? Math.round(w * 0.46) : w;
+      var css = 'width:' + w + 'px;height:' + h + 'px;left:' + it[2] + '%;top:' + it[3] + '%;--r:' + it[5] + ';';
+      if (it[0] === 'o') {
+        css += 'border-width:' + Math.max(6, Math.round(w * 0.16)) + 'px;border-color:' + it[4] + ';';
+      } else {
+        css += 'background:' + it[4] + ';';
+      }
+      el.style.cssText = css;
+      mask.appendChild(el);
+    });
+
+    // 当天星期高亮（周一 = 第 1 个点）
+    var dots = mask.querySelectorAll('#login-week i');
+    var todayIdx = (new Date().getDay() + 6) % 7;
+    if (dots[todayIdx]) dots[todayIdx].className = 'on';
+
+    var nameEl = mask.querySelector('#login-name');
+    var pwdEl = mask.querySelector('#login-password');
+    nameEl.focus();
+    mask.querySelector('#login-submit').addEventListener('click', doLogin);
+    mask.querySelector('#login-remember-wrap').addEventListener('click', function () {
+      mask.querySelector('#login-remember-cb').classList.toggle('on');
+    });
+    mask.querySelector('#login-forgot').addEventListener('click', function () {
+      toast(t('loginForgotTip'));
+    });
+    mask.querySelector('#login-change-pwd').addEventListener('click', function () {
+      openChangePwdDialog(mask.querySelector('#login-name').value.trim());
+    });
+    mask.querySelector('#login-show-pwd').addEventListener('click', function () {
+      pwdEl.type = pwdEl.type === 'password' ? 'text' : 'password';
+      this.textContent = pwdEl.type === 'password' ? '👁' : '🙈';
+    });
+    mask.querySelector('#login-lang').addEventListener('click', function () {
+      lang = lang === 'en' ? 'zh' : 'en';
+      localStorage.setItem(KEYS.lang, lang);
+      applyI18n();
+      refreshLoginTexts();
+    });
+    [nameEl, pwdEl].forEach(function (el) {
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+    });
+  }
+
+  // 登录页局部多语言刷新（不重建 DOM，保留已输入内容）
+  function refreshLoginTexts() {
+    var m = document.getElementById('login-mask');
+    if (!m) return;
+    m.querySelector('#login-title').textContent = t('loginTitle');
+    m.querySelector('#login-daily').textContent = t('loginDaily');
+    m.querySelector('#login-lbl-name').textContent = t('loginName');
+    m.querySelector('#login-lbl-pwd').textContent = t('loginPassword');
+    m.querySelector('#login-name').placeholder = t('loginNamePlaceholder');
+    m.querySelector('#login-password').placeholder = t('loginPasswordPlaceholder');
+    m.querySelector('#login-remember-txt').textContent = t('loginRemember');
+    m.querySelector('#login-forgot').textContent = t('loginForgot');
+    m.querySelector('#login-change-pwd').textContent = t('loginChangePwd');
+    m.querySelector('#login-submit').textContent = t('loginBtn');
+    m.querySelector('#login-lang').textContent = lang === 'en' ? '中文' : 'EN';
+    m.querySelector('#login-err').textContent = '';
+  }
+
+  // 自助修改密码：只传名字 + 旧密码，服务端校验并做失败限流
+  function openChangePwdDialog(prefillName) {
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask show';
+    mask.style.zIndex = '3100';
+    mask.innerHTML =
+      '<div class="modal" style="max-width:380px">' +
+        '<h3>' + t('pwdChangeTitle') + '</h3>' +
+        '<div class="pwc-field"><label>' + t('loginName') + '</label>' +
+          '<input class="pwc-input" id="pwc-name" type="text" autocomplete="username" value="' + escapeHtml(prefillName || '') + '"></div>' +
+        '<div class="pwc-field"><label>' + t('pwdOld') + '</label>' +
+          '<input class="pwc-input" id="pwc-old" type="password" autocomplete="current-password"></div>' +
+        '<div class="pwc-field"><label>' + t('pwdNew') + '</label>' +
+          '<input class="pwc-input" id="pwc-new" type="password" autocomplete="new-password"></div>' +
+        '<div class="pwc-field"><label>' + t('pwdConfirm') + '</label>' +
+          '<input class="pwc-input" id="pwc-confirm" type="password" autocomplete="new-password"></div>' +
+        '<div class="pwc-err" id="pwc-err"></div>' +
+        '<div class="modal-footer">' +
+          '<button type="button" class="btn" id="pwc-cancel">' + t('cancel') + '</button>' +
+          '<button type="button" class="btn btn-primary" id="pwc-ok">' + t('ok') + '</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+
+    var err = mask.querySelector('#pwc-err');
+    var okBtn = mask.querySelector('#pwc-ok');
+    function close() { mask.remove(); }
+    mask.querySelector('#pwc-cancel').addEventListener('click', close);
+    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+
+    function submit() {
+      var nm = mask.querySelector('#pwc-name').value.trim();
+      var oldP = mask.querySelector('#pwc-old').value;
+      var newP = mask.querySelector('#pwc-new').value;
+      var cfm = mask.querySelector('#pwc-confirm').value;
+      err.textContent = '';
+      if (!nm || !oldP || !newP) { err.textContent = t('loginRequired'); return; }
+      if (newP.length < 6) { err.textContent = t('pwdWeak'); return; }
+      if (newP !== cfm) { err.textContent = t('pwdMismatch'); return; }
+      if (newP === oldP) { err.textContent = t('pwdSame'); return; }
+      if (!hasCloud()) { err.textContent = t('loginNeedCloud'); return; }
+
+      okBtn.disabled = true;
+      rpc('app_change_password', { p_name: nm, p_old: oldP, p_new: newP }).then(function (res) {
+        okBtn.disabled = false;
+        if (res && res.ok) {
+          close();
+          clearSession();
+          state.user = null;
+          state.role = null;
+          document.body.removeAttribute('data-role');
+          var rb = document.getElementById('role-badge'); if (rb) rb.remove();
+          hideBoardEntry();
+          toast(t('pwdChanged'));
+          showLoginMask();
+          var lm = document.getElementById('login-mask');
+          if (lm) {
+            var lp = lm.querySelector('#login-password');
+            if (lp) lp.value = '';
+            var ln = lm.querySelector('#login-name');
+            if (ln) ln.value = nm;
+          }
+          return;
+        }
+        var reason = res && res.reason;
+        err.textContent = reason === 'not_found' ? t('loginNoUser')
+          : reason === 'bad_password' ? t('loginBadPwd')
+          : reason === 'locked' ? t('pwdLocked')
+          : reason === 'disabled' ? t('loginDisabled')
+          : reason === 'same_password' ? t('pwdSame')
+          : reason === 'weak_password' ? t('pwdWeak')
+          : t('loginNetErr');
+      }).catch(function () {
+        okBtn.disabled = false;
+        err.textContent = t('loginNetErr');
+      });
+    }
+
+    okBtn.addEventListener('click', submit);
+    mask.querySelectorAll('.pwc-input').forEach(function (inp) {
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+    });
+    (prefillName ? mask.querySelector('#pwc-old') : mask.querySelector('#pwc-name')).focus();
+  }
+
+  function hideLoginMask() {
+    var m = document.getElementById('login-mask');
+    if (m) m.remove();
+  }
+
+  function doLogin() {
+    var mask = document.getElementById('login-mask');
+    if (!mask) return;
+    var nameEl = mask.querySelector('#login-name');
+    var pwdEl = mask.querySelector('#login-password');
+    var errEl = mask.querySelector('#login-err');
+    var btn = mask.querySelector('#login-submit');
+    var remember = mask.querySelector('#login-remember-cb').classList.contains('on');
+    var name = nameEl.value.trim();
+    var pwd = pwdEl.value;
+
+    errEl.textContent = '';
+    if (!name || !pwd) { errEl.textContent = t('loginRequired'); return; }
+    if (!hasCloud()) { errEl.textContent = t('loginNeedCloud'); return; }
+
+    btn.disabled = true;
+    rpc('app_login', { p_name: name, p_password: pwd }).then(function (res) {
+      btn.disabled = false;
+      if (res && res.ok) {
+        state.user = { id: res.id, name: res.name, dept: res.dept, role: res.role };
+        rememberUser(state.user);
+        state.role = res.role;
+        document.body.setAttribute('data-role', res.role);
+        saveSession(state.user, remember);
+        hideLoginMask();
+        render();
+        renderRoleBadge();
+        cloud.pass = null;
+        cloudStart();
+        showBoardEntry();
+      } else {
+        var reason = res && res.reason;
+        errEl.textContent = reason === 'locked' ? t('loginLocked')
+          : reason === 'disabled' ? t('loginDisabled')
+          : reason === 'not_found' ? t('loginNoUser') : t('loginBadPwd');
+      }
+    }).catch(function () {
+      btn.disabled = false;
+      errEl.textContent = t('loginNetErr');
+    });
+  }
+
+  // 表格切换（登录后自由切换，不再校验密码）
+  function switchBoardSilent(id) {
+    if (!id) return;
+    ACTIVE_BOARD = id;
+    try { localStorage.setItem(BASE_KEYS.activeBoard, id); } catch (e) {}
+    initData();
+    render();
+    renderRoleBadge();
+  }
+
+  function renderRoleBadge() {
+    var wrap = document.querySelector('.brand-header');
+    if (!wrap) return;
+    var old = document.getElementById('role-badge');
+    if (!state.user) {
+      if (old) old.remove();
+      return;
+    }
+    var role = currentRole();
+    var html = '<span id="role-badge" class="role-badge ' + role + '" title="' + t('roleLogout') + '">' +
+      '<span class="rp-dot"></span>' + escapeHtml(userLabel()) +
+    '</span>';
+    if (old) { old.outerHTML = html; } else { wrap.insertAdjacentHTML('beforeend', html); }
+    var el = document.getElementById('role-badge');
+    if (el) el.addEventListener('click', promptLogout);
+  }
+
+  function promptLogout() {
+    confirmDialog(t('roleLogout'), t('logoutConfirm'), t('ok'), function () {
+      hideBoardEntry();
+      clearSession();
+      state.user = null;
+      state.role = null;
+      document.body.removeAttribute('data-role');
+      var el = document.getElementById('role-badge'); if (el) el.remove();
+      showLoginMask();
+    });
+  }
+
+  /* ---------- 用户管理（管理员） ---------- */
+  function openUserAdmin() {
+    if (!isAdmin()) { toast(t('userNoPermission')); return; }
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask show';
+    mask.id = 'user-admin-mask';
+    mask.innerHTML =
+      '<div class="modal" style="max-width:640px">' +
+        '<h3>' + t('userAdminTitle') + '</h3>' +
+        '<div id="um-list"><div class="modal-hint">...</div></div>' +
+        '<div class="um-add">' +
+          '<input id="um-new-dept" placeholder="' + t('userColDept') + '">' +
+          '<input id="um-new-name" placeholder="' + t('userColName') + '">' +
+          '<input id="um-new-pwd" type="text" placeholder="' + t('userColPwd') + '">' +
+          '<select id="um-new-role">' +
+            '<option value="visitor">' + t('roleTagVisitor') + '</option>' +
+            '<option value="follower">' + t('roleTagFollower') + '</option>' +
+            '<option value="admin">' + t('roleTagAdmin') + '</option>' +
+          '</select>' +
+          '<button type="button" class="btn btn-primary" id="um-add-btn">' + t('userAdd') + '</button>' +
+        '</div>' +
+        '<div class="modal-footer"><button type="button" class="btn" id="um-close">' + t('close') + '</button></div>' +
+      '</div>';
+    document.body.appendChild(mask);
+    mask.querySelector('#um-close').addEventListener('click', function () { mask.remove(); });
+    mask.querySelector('#um-add-btn').addEventListener('click', function () {
+      var nm = mask.querySelector('#um-new-name').value.trim();
+      var dp = mask.querySelector('#um-new-dept').value.trim();
+      var pw = mask.querySelector('#um-new-pwd').value;
+      var rl = mask.querySelector('#um-new-role').value;
+      if (!nm || !pw) { toast(t('loginRequired')); return; }
+      rpc('app_add_user', { p_name: nm, p_dept: dp, p_password: pw, p_role: rl }).then(function (res) {
+        if (res && res.ok) {
+          toast(t('userAdded'));
+          mask.querySelector('#um-new-name').value = '';
+          mask.querySelector('#um-new-dept').value = '';
+          mask.querySelector('#um-new-pwd').value = '';
+          loadUserList();
+        } else {
+          toast(res && res.reason === 'name_taken' ? t('userColName') + ' 已存在' : t('userNoPermission'));
+        }
+      }).catch(function () { toast(t('loginNetErr')); });
+    });
+    mask.addEventListener('click', function (e) {
+      var tgt = e.target.closest ? e.target : null;
+      var roleBtn = tgt && tgt.closest('[data-um-role]');
+      var pwdBtn = tgt && tgt.closest('[data-um-pwd]');
+      var stBtn = tgt && tgt.closest('[data-um-status]');
+      var nameBtn = tgt && tgt.closest('[data-um-name]');
+      var delBtn = tgt && tgt.closest('[data-um-del]');
+      if (nameBtn) {
+        var nid = nameBtn.getAttribute('data-um-name');
+        askInput(t('userRenamePrompt'), nameBtn.getAttribute('data-cur') || '', function (v) {
+          rpc('app_update_user_name', { p_id: nid, p_name: v }).then(function (res) {
+            if (res && res.ok) {
+              toast(t('userUpdated'));
+              if (state.user && state.user.id === nid) {
+                state.user.name = v;
+                saveSession(state.user, true);
+                renderRoleBadge();
+              }
+              applyRenamedUser(nid, v);
+              loadUserList();
+            } else if (res && res.reason === 'name_taken') {
+              toast(t('userNameTaken'));
+            } else {
+              toast(t('userNoPermission'));
+            }
+          }).catch(function () { toast(t('loginNetErr')); });
+        });
+      } else if (delBtn) {
+        var did = delBtn.getAttribute('data-um-del');
+        if (state.user && state.user.id === did) { toast(t('userCannotDeleteSelf')); return; }
+        if (!window.confirm(t('userDeleteConfirm', delBtn.getAttribute('data-name') || ''))) return;
+        rpc('app_delete_user', { p_id: did }).then(function (res) {
+          if (res && res.ok) { toast(t('userDeleted')); loadUserList(); }
+          else if (res && res.reason === 'last_admin') { toast(t('userLastAdmin')); }
+          else { toast(t('userNoPermission')); }
+        }).catch(function () { toast(t('loginNetErr')); });
+      } else if (roleBtn) {
+        var id = roleBtn.getAttribute('data-um-role');
+        askInput(t('userRolePrompt'), roleBtn.getAttribute('data-cur') || 'follower', function (v) {
+          rpc('app_update_user', { p_id: id, p_dept: null, p_role: v, p_password: null }).then(function (res) {
+            if (res && res.ok) { toast(t('userUpdated')); loadUserList(); } else { toast(t('userNoPermission')); }
+          }).catch(function () { toast(t('loginNetErr')); });
+        });
+      } else if (pwdBtn) {
+        var pid = pwdBtn.getAttribute('data-um-pwd');
+        askInput(t('userPwdPrompt'), '', function (v) {
+          if (!v || v.length < 6) { toast(t('userPwdPrompt')); return; }
+          rpc('app_update_user', { p_id: pid, p_dept: null, p_role: null, p_password: v }).then(function (res) {
+            if (res && res.ok) { toast(t('userUpdated')); loadUserList(); } else { toast(t('userNoPermission')); }
+          }).catch(function () { toast(t('loginNetErr')); });
+        }, true);
+      } else if (stBtn) {
+        var sid = stBtn.getAttribute('data-um-status');
+        var next = stBtn.getAttribute('data-next');
+        rpc('app_set_user_status', { p_id: sid, p_status: next }).then(function (res) {
+          if (res && res.ok) { toast(next === 'disabled' ? t('userDisabledMsg') : t('userEnabledMsg')); loadUserList(); }
+          else { toast(t('userNoPermission')); }
+        }).catch(function () { toast(t('loginNetErr')); });
+      }
+    });
+    loadUserList();
+  }
+
+  function loadUserList() {
+    var box = document.getElementById('um-list');
+    if (!box) return;
+    rpc('app_list_users', {}).then(function (rows) {
+      var list = Array.isArray(rows) ? rows : [];
+      list.forEach(function (u) { rememberUser(u); });
+      if (!list.length) { box.innerHTML = '<div class="modal-hint">' + t('userEmpty') + '</div>'; return; }
+      box.innerHTML = list.map(function (u) {
+        var off = u.status === 'disabled';
+        return '<div class="um-row' + (off ? ' is-off' : '') + '">' +
+          '<span class="um-dept">' + escapeHtml(u.dept || '—') + '</span>' +
+          '<span class="um-name">' + escapeHtml(u.name) + '</span>' +
+          '<span class="um-role">' + roleLabel(u.role) + '</span>' +
+          '<span class="um-ops">' +
+            '<button type="button" class="btn btn-sm" data-um-name="' + u.id + '" data-cur="' + escapeHtml(u.name) + '">' + t('userRename') + '</button>' +
+            '<button type="button" class="btn btn-sm" data-um-role="' + u.id + '" data-cur="' + u.role + '">' + t('userEditRole') + '</button>' +
+            '<button type="button" class="btn btn-sm" data-um-pwd="' + u.id + '">' + t('userResetPwd') + '</button>' +
+            '<button type="button" class="btn btn-sm ' + (off ? '' : 'btn-danger') + '" data-um-status="' + u.id + '" data-next="' + (off ? 'active' : 'disabled') + '">' +
+              (off ? t('userEnable') : t('userDisable')) + '</button>' +
+            '<button type="button" class="btn btn-sm btn-danger" data-um-del="' + u.id + '" data-name="' + escapeHtml(u.name) + '">' + t('userDelete') + '</button>' +
+          '</span>' +
+        '</div>';
+      }).join('');
+    }).catch(function () {
+      box.innerHTML = '<div class="modal-hint">' + t('loginNetErr') + '</div>';
+    });
+  }
+
+  /* ---------- 操作日志（管理员）：聚合各记录的修改历史 ---------- */
+  function openAuditLog() {
+    if (!isAdmin()) { toast(t('userNoPermission')); return; }
+    var entries = [];
+    (state.issues || []).forEach(function (it) {
+      (it.history || []).forEach(function (h) {
+        entries.push({ t: h.t, actor: histActor(h) || '—', entry: h, issue: it });
+      });
+    });
+    entries.sort(function (a, b) { return b.t - a.t; });
+    entries = entries.slice(0, 100);
+    var html = entries.length ? entries.map(function (e) {
+      var body = histOpSummary(e.entry);
+      return '<div class="al-row">' +
+        '<div class="al-head">' +
+          '<span class="al-by">' + escapeHtml(e.actor) + '</span>' +
+          '<span class="al-time">' + formatTime(e.t) + '</span>' +
+          '<span class="al-time">' + escapeHtml((e.issue.customer || '') + ' / ' + (e.issue.description || '').slice(0, 24)) + '</span>' +
+        '</div>' +
+        '<div class="al-body">' + escapeHtml(body) + '</div>' +
+      '</div>';
+    }).join('') : '<div class="modal-hint">' + t('auditEmpty') + '</div>';
+
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask show';
+    mask.innerHTML =
+      '<div class="modal" style="max-width:680px">' +
+        '<h3>' + t('auditLogTitle') + '</h3>' +
+        html +
+        '<div class="modal-footer"><button type="button" class="btn" id="al-close">' + t('close') + '</button></div>' +
+      '</div>';
+    document.body.appendChild(mask);
+    mask.querySelector('#al-close').addEventListener('click', function () { mask.remove(); });
+  }
+
+  function showBoardSwitchToast(boardName, boardId) {
+    if (!boardName) return;
+    var el = document.createElement('div');
+    el.className = 'switch-toast';
+    el.textContent = '← ' + t('boardSwitchToast') + ' ' + boardName;
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    setTimeout(function () {
+      el.classList.remove('show');
+      setTimeout(function () { el.remove(); }, 260);
+    }, 1800);
+
+    // 顶部表名按钮脉冲
+    setTimeout(function () {
+      var btn = document.getElementById('btn-board-switch');
+      if (btn) {
+        btn.classList.remove('is-pulsing');
+        void btn.offsetWidth;
+        btn.classList.add('is-pulsing');
+        setTimeout(function () { btn.classList.remove('is-pulsing'); }, 750);
+      }
+    }, 0);
+  }
+
   // ---------- 口令门禁 ----------
   function cloudAskPass(cb) {
     var mask = document.createElement('div');
@@ -2557,7 +4154,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         '<p style="font-size:13px;color:var(--text-3);margin:6px 0 10px">' + t('cloudPassHint') + '</p>' +
         '<input type="password" id="cloud-pass-input" autocomplete="current-password" ' +
           'style="width:100%;padding:8px 10px;border:1px solid var(--border,#d7dde5);border-radius:6px;margin-bottom:10px">' +
-        '<div style="text-align:right"><button type="button" id="cloud-pass-ok">' + t('cloudPassOk') + '</button></div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+          '<button type="button" id="cloud-pass-skip" class="btn btn-ghost">跳过（本地模式）</button>' +
+          '<button type="button" id="cloud-pass-ok">' + t('cloudPassOk') + '</button>' +
+        '</div>' +
         '<div id="cloud-pass-err" style="color:var(--brand-red);font-size:12px;min-height:16px;margin-top:6px"></div>' +
       '</div>';
     document.body.appendChild(mask);
@@ -2579,6 +4179,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       });
     }
     mask.querySelector('#cloud-pass-ok').addEventListener('click', submit);
+    mask.querySelector('#cloud-pass-skip').addEventListener('click', function () {
+      cloud.pass = null;
+      try { sessionStorage.removeItem(CLOUD_PASS_STORE); } catch (e) {}
+      mask.remove();
+      toast('本地模式：数据仅存本地');
+    });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
   }
 
@@ -2635,41 +4241,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
   }
   // 管理口令：参数设置 / 批量删除等高风险入口，每次进入都需验证
-  var ADMIN_PASS = 'Admin123';
+  // 高危操作改为校验"管理员"身份（不再使用硬编码口令）
   function askAdminPass(onOk) {
-    var mask = document.createElement('div');
-    mask.className = 'modal-mask show';
-    mask.innerHTML =
-      '<div class="modal" style="max-width:380px">' +
-        '<h3>' + escapeHtml(t('adminPassTitle')) + '</h3>' +
-        '<p class="modal-hint">' + escapeHtml(t('adminPassHint')) + '</p>' +
-        '<input type="password" id="admin-pass-value" maxlength="40" autocomplete="off" ' +
-          'style="width:100%;padding:8px 10px;border:1px solid var(--border-2,#d7dde5);' +
-          'border-radius:6px;background:var(--input-bg,#fff);color:var(--text,#1f2a37);font-family:inherit">' +
-        '<div id="admin-pass-err" style="color:var(--brand-red);font-size:12px;min-height:18px;margin-top:4px"></div>' +
-        '<div class="modal-footer">' +
-          '<button type="button" class="btn" id="admin-pass-cancel">' + escapeHtml(t('cancel')) + '</button>' +
-          '<button type="button" class="btn btn-primary" id="admin-pass-ok">' + escapeHtml(t('ok')) + '</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(mask);
-    var input = mask.querySelector('#admin-pass-value');
-    var err = mask.querySelector('#admin-pass-err');
-    setTimeout(function () { try { input.focus(); } catch (e) {} }, 30);
-    function close() { mask.remove(); }
-    function submit() {
-      if (input.value === ADMIN_PASS) { close(); onOk(); return; }
-      err.textContent = t('adminPassWrong');
-      input.value = '';
-      input.focus();
-    }
-    mask.querySelector('#admin-pass-ok').addEventListener('click', function (e) { e.stopPropagation(); submit(); });
-    mask.querySelector('#admin-pass-cancel').addEventListener('click', function (e) { e.stopPropagation(); close(); });
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); submit(); }
-      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
-    });
-    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+    if (!state.user) { toast(t('loginNeedCloud')); return; }
+    if (isAdmin()) { onOk(); return; }
+    toast(t('userNoPermission'));
   }
   // 用 RPC 校验口令：PostgREST 遇 RLS 拒绝时返回空集而非错误码，故必须走函数比对
   function cloudVerifyPass(cb) {
@@ -2695,15 +4271,77 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       });
     }, CLOUD_PUSH_DEBOUNCE_MS);
   }
-  function cloudUpsertIssue(i, slim, nowIso) {
+  // 字段级合并：算出本次真正改动的顶层字段，只提交这些，避免整条覆盖别人的修改
+  function cloudIssuePatch(i, baseJson) {
+    var mine = issueRowData(i);
+    var base = {};
+    try { base = JSON.parse(baseJson || '{}') || {}; } catch (e) { base = {}; }
+    var patch = {};
+    Object.keys(mine).forEach(function (k) {
+      if (JSON.stringify(mine[k]) !== JSON.stringify(base[k])) patch[k] = mine[k];
+    });
+    return patch;
+  }
+  // 冲突检测：只有“我改的字段也被别人改过”才算撞车；不同字段由服务端合并，无需打扰
+  function cloudCheckConflict(id, patch, cb) {
+    var base = {};
+    try { base = JSON.parse(cloud.snap[id] || '{}') || {}; } catch (e) { base = {}; }
+    var keys = Object.keys(patch || {});
+    if (!keys.length) return cb([]);
+    cloudJson('/issues?id=eq.' + encodeURIComponent(id) + '&select=data')
+      .then(function (rows) {
+        var row = rows && rows[0];
+        if (!row) return cb([]);
+        var theirs = row.data || {};
+        cb(keys.filter(function (k) {
+          var theirV = JSON.stringify(theirs[k]);
+          return theirV !== JSON.stringify(base[k]) && theirV !== JSON.stringify(patch[k]);
+        }));
+      })
+      .catch(function () { cb([]); });   // 查不到就当无冲突，绝不阻断保存
+  }
+  // 冲突字段的人话名称
+  function conflictFieldLabel(k) {
+    var map = {
+      status: ['状态', 'status'], description: ['描述', 'description'], descriptionZh: ['中文描述', 'Chinese description'],
+      customer: ['客户', 'customer'], level: ['等级', 'level'], typeId: ['异常类型', 'type'],
+      followUp: ['跟进信息', 'follow-up'], remarks: ['备注', 'remarks'], attachments: ['附件', 'attachments'],
+      occurredAt: ['发生时间', 'occurred time'], history: ['编辑记录', 'edit log']
+    };
+    var v = map[k];
+    if (!v) return k;
+    return lang === 'en' ? v[1] : v[0];
+  }
+  function cloudInsertIssue(i, nowIso) {
     return cloudFetch('/issues?on_conflict=id', {
       method: 'POST',
       headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ id: i.id, data: issueRowData(i), updated_at: nowIso, deleted: false })
-    }).then(function () {
+    });
+  }
+  function cloudUpsertIssue(i, slim, nowIso) {
+    var base = cloud.snap[i.id];
+    var finish = function () {
       cloud.snap[i.id] = slim;
       delete cloud.restorePending[i.id];
       return cloudSyncAttachments(i);
+    };
+    // 云端还没有这条 → 整行插入
+    if (!base) return cloudInsertIssue(i, nowIso).then(finish);
+    var patch = cloudIssuePatch(i, base);
+    if (!Object.keys(patch).length) return Promise.resolve().then(finish);
+    // 已有记录 → 只把改动字段合并进去（服务端 data = data || patch）
+    return cloudFetch('/rpc/app_merge_issue', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ p_id: i.id, p_patch: patch, p_updated: nowIso })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('merge rpc ' + r.status);
+      return finish();
+    }).catch(function (e) {
+      // 服务端还没部署 app_merge_issue 时退回整行覆盖，保证保存不丢数据
+      console.warn('[cloud] merge rpc unavailable, fallback to full upsert', e);
+      return cloudInsertIssue(i, nowIso).then(finish);
     });
   }
   // 上传该记录新增的附件；同时清掉远端已不存在的附件
@@ -2776,8 +4414,24 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function saveTrash(list) {
     try { localStorage.setItem(TRASH_STORE, JSON.stringify(list)); } catch (e) {}
   }
+  // 清空回收站审计：谁在何时清空了多少条（保留最近 50 次）
+  var TRASH_CLEAR_AUDIT = 'feedback-issues-trash-clear-audit';
+  function trashClearAuditAdd(n) {
+    var list = load(TRASH_CLEAR_AUDIT, []);
+    if (!Array.isArray(list)) list = [];
+    var a = actorInfo();
+    list.unshift({ t: Date.now(), n: n, boardId: ACTIVE_BOARD, by: actorText(a), byId: a.id, byName: a.name, byDept: a.dept });
+    try { localStorage.setItem(TRASH_CLEAR_AUDIT, JSON.stringify(list.slice(0, 50))); } catch (e) {}
+  }
+  function lastTrashClearAudit() {
+    var list = load(TRASH_CLEAR_AUDIT, []);
+    if (!Array.isArray(list)) return null;
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].boardId === ACTIVE_BOARD) return list[i];
+    return null;
+  }
   function trashAdd(issues, source) {
     var list = loadTrash();
+    var a = actorInfo();
     issues.forEach(function (i) {
       if (!i || !i.id) return;
       list = list.filter(function (t) { return t.issue.id !== i.id; });
@@ -2785,6 +4439,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         issue: JSON.parse(JSON.stringify(i)),
         boardId: i.boardId || DEFAULT_BOARD_ID,
         deletedAt: Date.now(),
+        deletedBy: actorText(a),
+        deletedById: a.id,
         source: source || 'single'
       });
     });
@@ -2812,6 +4468,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     delete cloud.snap[id];
     cloud.restorePending[id] = Date.now();
     state.issues.unshift(rec.issue);
+    appendOp(rec.issue, 'restore', '');
     saveIssues();
     try { localStorage.setItem(CLOUD_DELETED_STORE, JSON.stringify(cloud.del)); } catch (e) {}
     try { localStorage.setItem(CLOUD_TOMB_STORE, JSON.stringify(cloud.tomb)); } catch (e) {}
@@ -2828,6 +4485,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     });
     if (!recs.length) return 0;
     var removedIds = recs.map(function (r) { return r.id; });
+    recs.forEach(function (r) { appendOp(r, 'delete', ''); });
     trashAdd(recs, source || 'single');
     cloudQueueDelete(removedIds);
     render();
@@ -2898,9 +4556,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     else badge.setAttribute('hidden', 'hidden');
   }
 
-  /* 左栏待处理提醒：数据看板徽章 */
+  /* 左栏待处理提醒：数据看板徽章（只统计当前表格） */
   function renderPendingAlert() {
-    var all = (state && state.issues) ? state.issues : [];
+    var all = boardIssues();
     var n = all.filter(function (it) { return it && it.status === 'wait-feedback'; }).length;
 
     var dashBtn = document.querySelector('.rail-item[data-mod="dashboard"]');
@@ -2936,7 +4594,13 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       '</div>';
     document.body.appendChild(mask);
     mask.querySelector('#trash-title').textContent = t('trashTitle');
-    mask.querySelector('#trash-note').textContent = t('trashCurrentOnly').replace('{name}', currentBoard().name);
+    var noteText = t('trashCurrentOnly').replace('{name}', currentBoard().name);
+    var lastClear = lastTrashClearAudit();
+    if (lastClear) {
+      var clearBy = lastClear.byId ? (userLabelById(lastClear.byId) || lastClear.by) : lastClear.by;
+      noteText += ' ｜ ' + t('lastCleared') + '：' + (clearBy || '—') + ' · ' + formatTime(lastClear.t) + ' (' + (lastClear.n || 0) + ')';
+    }
+    mask.querySelector('#trash-note').textContent = noteText;
     mask.querySelector('#trash-close').textContent = t('close') || '关闭';
 
     var listEl = mask.querySelector('#trash-list');
@@ -2951,8 +4615,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     } else {
       var head = document.createElement('div');
       head.className = 'trash-row head';
-      head.innerHTML = '<div></div><div></div><div></div><div></div><div></div>';
-      var labels = [t('customer'), t('colDesc') || '描述', t('colType') || '类型', t('colDeletedAt') || '删除时间', ''];
+      head.innerHTML = '<div></div><div></div><div></div><div></div><div></div><div></div>';
+      var labels = [t('customer'), t('colDesc') || '描述', t('colType') || '类型', t('colDeletedAt') || '删除时间', t('deletedBy'), ''];
       Array.prototype.forEach.call(head.children, function (c, i) { c.textContent = labels[i] || ''; });
       listEl.appendChild(head);
       items.forEach(function (it) {
@@ -2967,6 +4631,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         var c3 = document.createElement('div'); c3.textContent = typeName;
         var c4 = document.createElement('div'); c4.className = 't-time';
         c4.textContent = new Date(it.deletedAt).toLocaleString();
+        var cBy = document.createElement('div'); cBy.className = 't-time';
+        cBy.textContent = it.deletedById ? (userLabelById(it.deletedById) || it.deletedBy || '—') : (it.deletedBy || '—');
         var c5 = document.createElement('div');
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -2976,7 +4642,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           if (restoreFromTrash(i.id)) { toast(t('trashRestored')); reload(); }
         });
         c5.appendChild(btn);
-        row.appendChild(c1); row.appendChild(c2); row.appendChild(c3); row.appendChild(c4); row.appendChild(c5);
+        row.appendChild(c1); row.appendChild(c2); row.appendChild(c3); row.appendChild(c4); row.appendChild(cBy); row.appendChild(c5);
         listEl.appendChild(row);
       });
     }
@@ -2996,6 +4662,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     });
     clearBtn.addEventListener('click', function () {
       confirmDialog(t('trashClear'), t('trashClearConfirm').replace('{n}', items.length), t('trashClear'), function () {
+        trashClearAuditAdd(items.length);
         saveTrash(loadTrash().filter(function (t) { return t.boardId !== ACTIVE_BOARD; }));
         renderTrashBadge();
         render();
@@ -3048,7 +4715,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
     if (!ops.length) return Promise.resolve();
     return Promise.all(ops).then(function () {
-      cloud.lastSync = Date.now();
+      cloudMarkSync();
       cloudPersistSnap();
     }).catch(function (e) { console.warn('[cloud] push failed', e); });
   }
@@ -3056,7 +4723,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   // ---------- 读取：远端合并进本地 ----------
   function cloudMergeIssues(rows) {
     var changed = false;
+    cloud.newIds = [];
     rows.forEach(function (r) {
+      // 记录见过的最新时间戳：探新只需比较它，不用拉内容
+      if (r.updated_at && (!cloud.maxUpdated || r.updated_at > cloud.maxUpdated)) cloud.maxUpdated = r.updated_at;
       // 墓碑记录：绝不拉回本地；若远端被其它旧副本翻回 alive，重新入队软删（自愈）
       if (cloud.tomb[r.id]) {
         delete cloud.snap[r.id];
@@ -3101,6 +4771,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       } else {
         state.issues.push(remote);
         cloud.snap[r.id] = JSON.stringify(issueRowData(remote));
+        if (cloud.notifyReady) cloud.newIds.push(r.id);
       }
       changed = true;
     });
@@ -3130,7 +4801,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       cloudMergeKv(res[1]);
       cloudPersistIssues(); // initData() 会重新从 localStorage 读取，必须先回写本地缓存
       cloudPersistSnap();
-      cloud.lastSync = Date.now();
+      cloudMarkSync();
     });
   }
   // 合并只改内存，这里把结果写回本地缓存，避免 initData() 重新读取时丢失
@@ -3170,10 +4841,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     ]).then(function (res) {
       var a = cloudMergeIssues(res[0]);
       var b = cloudMergeKv(res[1]);
+      var freshNew = (cloud.newIds || []).slice();
       cloudPersistIssues();
       cloudPersistSnap();
-      cloud.lastSync = Date.now();
+      cloudMarkSync();
       if (a || b) { initData(); if (!isUserEditing()) render(); }
+      if (freshNew.length) notifyNewIssues(freshNew);
     }).catch(function () {}).then(function () { cloud.pulling = false; });
   }
 
@@ -3187,36 +4860,310 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     document.getElementById('f-ie-pic').value = state.filters.iePic || '';
     document.getElementById('f-isd-pic').value = state.filters.isdPic || '';
   }
+  var CLOUD_FULL_PULL_TTL_MS = 24 * 3600 * 1000;  // 本地缓存与同步时间都在这个窗口内 → 启动只补增量
+  var syncBusy = false;
+
+  function cloudMarkSync() {
+    cloud.lastSync = Date.now();
+    try { localStorage.setItem(CLOUD_LAST_SYNC_STORE, String(cloud.lastSync)); } catch (e) {}
+    renderSyncStatus();
+  }
+  function cloudLocalHasData() {
+    var arr = load(KEYS.issues, []);
+    return Array.isArray(arr) && arr.length > 0;
+  }
+  // 启动拉取：本地有缓存且 24 小时内同步过 → 只补增量，避免每次打开都拉整张表
+  // 同步基线（snap）缺失时仍走全量：否则会把所有本地记录当成“新改动”重新上传
+  function cloudInitialPull() {
+    var fresh = cloud.lastSync && (Date.now() - cloud.lastSync) < CLOUD_FULL_PULL_TTL_MS;
+    var hasSnap = cloud.snap && Object.keys(cloud.snap).length > 0;
+    if (fresh && hasSnap && cloudLocalHasData()) return cloudPullDelta();
+    return cloudPullFull();
+  }
+  function syncAgoText() {
+    if (!cloud.lastSync) return t('syncNever');
+    var d = Date.now() - cloud.lastSync;
+    if (d < 60000) return t('syncJustNow');
+    if (d < 3600000) return t('syncMinutesAgo').replace('{n}', Math.floor(d / 60000));
+    return t('syncHoursAgo').replace('{n}', Math.floor(d / 3600000));
+  }
+  function renderSyncStatus() {
+    var bar = document.getElementById('sync-bar');
+    var txt = document.getElementById('sync-status-text');
+    if (!bar || !txt) return;
+    if (!cloud.on) { bar.hidden = true; return; }
+    bar.hidden = false;
+    var editing = isEditingNow();
+    bar.classList.toggle('is-busy', syncBusy);
+    bar.classList.toggle('is-fast', !syncBusy && editing);
+    bar.classList.toggle('is-stale', !syncBusy && !editing && (!cloud.lastSync || (Date.now() - cloud.lastSync) > 5 * 60000));
+    txt.textContent = syncBusy ? t('syncBusy') : (editing ? t('syncEditing') : syncAgoText());
+    refreshNotifyButton();
+  }
+  // 手动兜底：先推本地未同步的改动，再强制全量拉一次
+  function cloudSyncNow() {
+    if (!cloud.on || !cloud.booted || syncBusy) return;
+    syncBusy = true;
+    renderSyncStatus();
+    cloudPush().then(function () {
+      return cloudPullFull();
+    }).then(function () {
+      syncBusy = false;
+      cloudMarkSync();
+      initData();
+      if (!isUserEditing()) render();
+      toast(t('syncNowOk'));
+    }).catch(function () {
+      syncBusy = false;
+      renderSyncStatus();
+      toast(t('syncNowFail'));
+    });
+  }
+
   function cloudBoot() {
-    return cloudPullFull().then(function () {
+    return cloudInitialPull().then(function () {
       cloud.booted = true;
       cloudRefresh();
       // 本地独有（远端还没有）的记录与配置在这里被推上去，即历史数据迁移
       return cloudPush();
     }).then(function () {
       cloudStartPoll();
+      cloud.notifyReady = true;   // 启动同步完成，之后新出现的记录才提醒
+      if (currentRole() === 'admin' || currentRole() === 'follower') {
+        refreshNotifyButton();
+        cloudStartProbe();
+      }
     }).catch(function (e) {
       console.warn('[cloud] boot failed', e);
       cloud.booted = false;
       toast(t('cloudOffline'));
     });
   }
-  function cloudStartPoll() {
-    if (cloud.pollTimer) clearInterval(cloud.pollTimer);
-    // 档位 C：前台 2s 秒级轮询，后台 15s 省配额；每次切换可见性都重建定时器
-    var tick = function () { cloudPush().then(cloudPullDelta); };
-    var startTimer = function () {
-      if (cloud.pollTimer) clearInterval(cloud.pollTimer);
-      var interval = document.hidden ? CLOUD_POLL_BACKGROUND_MS : CLOUD_POLL_FOREGROUND_MS;
-      cloud.pollTimer = setInterval(tick, interval);
-    };
-    startTimer();
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) { tick(); }          // 切到前台立即同步一次（含写入后确认）
-      startTimer();                                // 重建定时器（2s ↔ 15s）
-    });
-    window.addEventListener('online', function () { tick(); });
+  // 是否处于“正在编辑”状态：卡片内编辑或全屏播放器都算，编辑期间轮询提速
+  function isEditingNow() {
+    if (state.editingId) return true;
+    return !!(playerState && playerState.open);
   }
+  // 编辑态切换时调用：立刻按新档位重排定时器，并刷新状态条文案
+  function cloudPollRefresh() {
+    if (cloud.rearmPoll) cloud.rearmPoll();
+    renderSyncStatus();
+  }
+
+  function cloudStartPoll() {
+    var stopTimer = function () {
+      if (cloud.pollTimer) { clearTimeout(cloud.pollTimer); cloud.pollTimer = null; }
+      cloud.pollInterval = 0;
+    };
+    var tick = function () { cloudPush().then(cloudPullDelta); };
+    var isActive = function () { return (Date.now() - cloud.lastActiveAt) < CLOUD_ACTIVE_WINDOW_MS; };
+    // 当前应使用的档位：编辑中 > 活跃 > 空闲
+    var desired = function () {
+      if (isEditingNow()) return CLOUD_POLL_EDIT_MS;
+      return isActive() ? CLOUD_POLL_ACTIVE_MS : CLOUD_POLL_IDLE_MS;
+    };
+    // 用 setTimeout 链而不是 setInterval：每一轮重新判断该用哪一档，隐藏时不保留任何定时器
+    var armTimer = function () {
+      stopTimer();
+      if (document.hidden) return;                       // 页面不可见：彻底停表，切回前台再续
+      cloud.pollInterval = desired();
+      cloud.pollTimer = setTimeout(function () { tick(); armTimer(); }, cloud.pollInterval);
+    };
+    cloud.rearmPoll = armTimer;
+    cloud.lastActiveAt = Date.now();                     // 刚打开页面视为活跃，先走高频档
+    armTimer();
+    if (!cloud.pollBound) {
+      cloud.pollBound = true;
+      // 一有操作就从空闲档切回高频档；同一档内不重复重整，避免定时器被无限推迟
+      var lastNudge = 0;
+      var onActive = function () {
+        cloud.lastActiveAt = Date.now();
+        if (document.hidden) return;
+        var now = Date.now();
+        if (now - lastNudge < 1000) return;
+        if (cloud.pollInterval !== desired()) { lastNudge = now; armTimer(); }
+      };
+      ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, onActive, { passive: true });
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { stopTimer(); return; }     // 切到后台：停表，不再消耗额度
+        cloud.lastActiveAt = Date.now();
+        tick();                                            // 切回前台立即补一次（含写入后确认）
+        armTimer();
+      });
+      window.addEventListener('online', function () { tick(); armTimer(); });
+    }
+  }
+  document.getElementById('btn-sync-now').addEventListener('click', cloudSyncNow);
+
+  /* ---------- 新异常提醒：探新（20s 轻请求）→ 按角色分流 → 多形态提醒 ---------- */
+  var CLOUD_PROBE_MS = 20000;
+  var NOTIFIED_STORE = 'feedback-issues-notified';
+  var alertCtx = null;
+  var titleTimer = null;
+
+  function notifySupported() { return typeof window.Notification === 'function'; }
+  function refreshNotifyButton() {
+    var b = document.getElementById('btn-notify-enable');
+    if (!b) return;
+    var role = currentRole();
+    var can = cloud.on && notifySupported() && (role === 'admin' || role === 'follower') &&
+      window.Notification.permission === 'default';
+    b.hidden = !can;
+  }
+  // 探新：每 20 秒只问“最新一条的时间”，没变就什么都不做
+  function cloudStartProbe() {
+    if (cloud.probeBound || !cloud.on) return;
+    cloud.probeBound = true;
+    var arm = function () {
+      if (cloud.probeTimer) { clearTimeout(cloud.probeTimer); cloud.probeTimer = null; }
+      if (document.hidden) return;
+      cloud.probeTimer = setTimeout(function () { cloudProbeTick(); arm(); }, CLOUD_PROBE_MS);
+    };
+    arm();
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { cloudProbeTick(); arm(); }
+    });
+  }
+  function cloudProbeTick() {
+    if (!cloud.on || !cloud.booted || cloud.probing || document.hidden) return;
+    cloud.probing = true;
+    cloudJson('/issues?select=updated_at&order=updated_at.desc&limit=1')
+      .then(function (rows) {
+        var top = rows && rows[0] ? rows[0].updated_at : null;
+        if (!top) return;
+        if (!cloud.maxUpdated) { cloud.maxUpdated = top; return; }
+        if (top <= cloud.maxUpdated) return;
+        return cloudPullDelta();
+      })
+      .catch(function () {})
+      .then(function () { cloud.probing = false; });
+  }
+  // 负责人判定：跟进人只看 PIC 里写着自己名字的记录
+  function isMyIssue(it, me) {
+    var name = (me && me.name) || '';
+    if (!name) return false;
+    var fu = it.followUp || {};
+    var hit = function (v) { return !!v && String(v).toLowerCase().indexOf(name.toLowerCase()) !== -1; };
+    return hit(fu.iePic) || hit(fu.isdPic);
+  }
+  function playAlertSound(times) {
+    try {
+      if (!alertCtx) alertCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (alertCtx.state === 'suspended') alertCtx.resume();
+      var n = times || 1;
+      for (var i = 0; i < n; i++) {
+        var t0 = alertCtx.currentTime + i * 0.24;
+        var o = alertCtx.createOscillator(), g = alertCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(880, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+        o.connect(g); g.connect(alertCtx.destination);
+        o.start(t0); o.stop(t0 + 0.2);
+      }
+    } catch (e) {}
+  }
+  function flashTitle(n) {
+    if (titleTimer) return;
+    var base = document.title.replace(/^\(\d+\)\s*/, '');
+    var on = true;
+    document.title = '(' + n + ') ' + base;
+    titleTimer = setInterval(function () {
+      on = !on;
+      document.title = on ? '(' + n + ') ' + base : base;
+    }, 1500);
+    var stop = function () {
+      if (!titleTimer) return;
+      clearInterval(titleTimer); titleTimer = null;
+      document.title = base;
+      window.removeEventListener('focus', stop);
+    };
+    window.addEventListener('focus', stop);
+    setTimeout(stop, 120000);
+  }
+  function flashIssueCard(id) {
+    var el = document.querySelector('.issue[data-id="' + id + '"]');
+    if (!el) return;
+    el.classList.add('just-new');
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    setTimeout(function () { el.classList.remove('just-new'); }, 4000);
+  }
+  function showIssueAlert(list) {
+    var one = list.length === 1;
+    var it = list[0] || {};
+    var title = one ? t('notifyOne') : t('notifyMany').replace('{n}', list.length);
+    var lvKey = it.level === 'low' ? 'levelLow' : it.level === 'medium' ? 'levelMedium' : 'levelHigh';
+    var detail = one
+      ? [it.customer || '', t(lvKey), creatorLabel(it) ? t('notifyBy') + ' ' + creatorLabel(it) : '']
+          .filter(function (x) { return !!x; }).join(' · ')
+      : list.slice(0, 3).map(function (x) { return x.customer || ''; }).join('、');
+    if (notifySupported() && window.Notification.permission === 'granted') {
+      try { new Notification(title, { body: detail, tag: 'issue-' + (it.id || '') }); } catch (e) {}
+    }
+    playAlertSound(one ? 1 : 2);
+    flashTitle(list.length);
+    var box = document.getElementById('issue-alert-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'issue-alert-box';
+      box.className = 'issue-alert-box';
+      document.body.appendChild(box);
+    }
+    var card = document.createElement('div');
+    card.className = 'issue-alert';
+    card.innerHTML = '<div class="ia-text"><div class="ia-title"></div><div class="ia-body"></div></div>' +
+      '<button type="button" class="btn btn-sm ia-go"></button>' +
+      '<span class="ia-close" role="button" tabindex="0">×</span>';
+    card.querySelector('.ia-title').textContent = title;
+    card.querySelector('.ia-body').textContent = detail;
+    card.querySelector('.ia-go').textContent = t('notifyGoto');
+    card.querySelector('.ia-go').addEventListener('click', function () {
+      remove();
+      flashIssueCard(it.id);
+      if (!document.querySelector('.issue[data-id="' + it.id + '"]')) toast(t('notifyOtherBoard'));
+    });
+    card.querySelector('.ia-close').addEventListener('click', function () { remove(); });
+    function remove() { if (card.parentNode) card.parentNode.removeChild(card); }
+    box.appendChild(card);
+    setTimeout(remove, 20000);
+    list.forEach(function (x, i) { setTimeout(function () { flashIssueCard(x.id); }, i * 120); });
+  }
+  // 提醒入口：过滤自己提交的、已提醒过的、以及跟进人不负责的
+  function notifyNewIssues(ids) {
+    var role = currentRole();
+    if (role !== 'admin' && role !== 'follower') return;
+    var me = state.user || {};
+    var seen = load(NOTIFIED_STORE, []);
+    if (!Array.isArray(seen)) seen = [];
+    var seenMap = {};
+    seen.forEach(function (x) { seenMap[x] = 1; });
+    var picked = [];
+    ids.forEach(function (id) {
+      if (seenMap[id]) return;
+      var it = null;
+      for (var k = 0; k < state.issues.length; k++) { if (state.issues[k].id === id) { it = state.issues[k]; break; } }
+      if (!it) return;
+      if (it.createdById && me.id && it.createdById === me.id) return;
+      if (role === 'follower' && !isMyIssue(it, me)) return;
+      picked.push(it);
+    });
+    if (!picked.length) return;
+    picked.forEach(function (it) { seenMap[it.id] = 1; });
+    var all = Object.keys(seenMap);
+    if (all.length > 200) all = all.slice(all.length - 200);
+    try { localStorage.setItem(NOTIFIED_STORE, JSON.stringify(all)); } catch (e) {}
+    showIssueAlert(picked);
+  }
+  document.getElementById('btn-notify-enable').addEventListener('click', function () {
+    if (!notifySupported()) return;
+    window.Notification.requestPermission().then(function (p) {
+      refreshNotifyButton();
+      toast(p === 'granted' ? t('notifyEnabled') : t('notifyDenied'));
+    });
+  });
   function cloudStart() {
     if (!cloud.on) return; // 未配置 Supabase → 保持纯本地模式
     cloud.pushedAttach = load(CLOUD_ATTACH_IDS, {}) || {};
@@ -3224,8 +5171,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     cloud.kvSnap = load(CLOUD_KV_SNAP_STORE, {}) || {};
     cloud.del = load(CLOUD_DELETED_STORE, {}) || {};
     cloud.tomb = load(CLOUD_TOMB_STORE, {}) || {};
+    // 上次同步时间必须落盘：刷新后据此判断能否只补增量（否则永远走全量）
+    cloud.lastSync = Number(load(CLOUD_LAST_SYNC_STORE, 0)) || 0;
+    renderSyncStatus();
+    setInterval(function () { if (cloud.on) renderSyncStatus(); }, 15000);  // 纯本地刷新文案，不发请求
     // 旧版本遗留的删除意图直接升级为墓碑：这些记录软删成功后旧逻辑会失去保护
     Object.keys(cloud.del).forEach(function (id) { if (!cloud.tomb[id]) cloud.tomb[id] = Date.now(); });
+    // 已登录 → 跳过旧的"访问口令"门禁，直接同步
+    if (state.user) { cloud.pass = null; cloudBoot(); return; }
     var saved = null;
     try { saved = sessionStorage.getItem(CLOUD_PASS_STORE); } catch (e) {}
     if (!saved) { cloudAskPass(function () { cloudBoot(); }); return; }
@@ -4317,6 +6270,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
   // 状态变更：若从 wait-feedback 改为其它，把该 ID 标为 seen（处理过的新增不再报）
   function onWaitStatusChanged(issueId, oldStatus, newStatus) {
+    // 游客身份不可改状态
+    if (!canEdit()) return;
     if (oldStatus === 'wait-feedback' && newStatus !== 'wait-feedback') {
       var seenIds = load(KEYS.waitSeenIds, []);
       if (!Array.isArray(seenIds)) seenIds = [];
@@ -4427,8 +6382,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
             (edited ? '<span class="edited-tag" data-action="edit-log" title="' + escapeHtml(editedTip) + '">✎ ' + t('edited') + '</span>' : '') +
             '<span class="occurred-at">' + formatTime(i.occurredAt) + '</span>' +
           '</div>' +
-          '<div class="description">' + escapeHtml(descDisplay(i)) + '</div>' +
-          (i.attachments && i.attachments.length ? '<div class="attach-list">' + renderAttachList(i) + '</div>' : '') +
+          '<div class="issue-by">' + escapeHtml(t('createdByLabel')) + ' ' + escapeHtml(creatorLabel(i) || '—') + '</div>' +
+          '<div class="description">' + escapeHtml(descDisplay(i)) + '</div>' +          (i.attachments && i.attachments.length ? '<div class="attach-list">' + renderAttachList(i) + '</div>' : '') +
           '<div class="issue-actions">' +
             '<button class="btn btn-sm" data-action="edit">' + t('edit') + '</button>' +
             '<select class="btn btn-sm" data-action="status" title="' + t('status') + '">' + sortedStatuses().map(function (s) {
@@ -4467,6 +6422,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var items = remarks.length
       ? remarks.map(function (r) {
           return '<li class="remark-item">' +
+                 (histActor(r) ? '<span class="remark-by">' + escapeHtml(histActor(r)) + '</span>' : '') +
                  '<span class="remark-content">' + escapeHtml(trContent(r.content)) + '</span>' +
                  '<span class="remark-time">' + formatTime(r.createdAt) + '</span>' +
                  '<span class="remark-del" data-action="del-remark" data-remark-id="' + escapeHtml(r.id) + '" title="' + t('delRemark') + '" role="button" tabindex="0">×</span>' +
@@ -4522,6 +6478,67 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   /* =========================================================
    * 渲染：跟进表
    * ========================================================= */
+  // 备注：点击内容展开 / 收起全文（单行时省略）
+  document.addEventListener('click', function (e) {
+    var txt = e.target && e.target.closest ? e.target.closest('.remark-content') : null;
+    if (!txt) return;
+    var row = txt.closest('.remark-item');
+    if (row) row.classList.toggle('expanded');
+  });
+
+  /* ---------- 跟进表列宽：拖动调整 + 按表格分别记忆 ---------- */
+  var FU_DEFAULT_COLS = ['34px', '78px', '200px', '120px', '74px', '68px', '68px', '124px', '96px', '96px', '96px', '96px'];
+  function fuColKey() { return 'feedback-issues-colw:' + (ACTIVE_BOARD || 'default'); }
+  function fuColWidths() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(fuColKey()) || 'null'); } catch (e) { saved = null; }
+    if (Array.isArray(saved) && saved.length === FU_DEFAULT_COLS.length) return saved.slice();
+    return FU_DEFAULT_COLS.slice();
+  }
+  function fuSaveWidths(cols, selMode) {
+    var arr = [];
+    for (var i = selMode ? 1 : 0; i < cols.length; i++) arr.push(cols[i].style.width || '');
+    try { localStorage.setItem(fuColKey(), JSON.stringify(arr)); } catch (e) {}
+  }
+  function fuEnableResize(table, selMode) {
+    if (!table) return;
+    var cols = table.querySelectorAll('colgroup col');
+    var ths = table.querySelectorAll('thead th');
+    for (var i = 0; i < ths.length; i++) {
+      if (selMode && i === 0) continue;
+      (function (th, idx) {
+        if (th.querySelector('.fu-col-handle')) return;
+        var h = document.createElement('span');
+        h.className = 'fu-col-handle';
+        h.title = t('colResizeHint');
+        th.appendChild(h);
+        h.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var startX = e.pageX, startW = th.getBoundingClientRect().width;
+          var move = function (ev) {
+            var w = Math.max(48, Math.round(startW + ev.pageX - startX));
+            if (cols[idx]) cols[idx].style.width = w + 'px';
+          };
+          var up = function () {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+            fuSaveWidths(cols, selMode);
+          };
+          document.addEventListener('mousemove', move);
+          document.addEventListener('mouseup', up);
+        });
+        h.addEventListener('dblclick', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var d = FU_DEFAULT_COLS[selMode ? idx - 1 : idx] || '96px';
+          if (cols[idx]) cols[idx].style.width = d;
+          fuSaveWidths(cols, selMode);
+        });
+      })(ths[i], i);
+    }
+  }
+
   function renderFollowup() {
     var list = getFiltered();
     var container = document.getElementById('followup-view');
@@ -4538,7 +6555,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     emptyEl.hidden = true;
 
     var cols = t('followupCols');
-    var colWidths = ['34px','78px','210px','120px','74px','68px','68px','124px','96px','96px','96px','96px'];
+    var colWidths = fuColWidths();
     if (state.selMode) colWidths.unshift('34px');
     var colgroup = '<colgroup>' + colWidths.map(function (w) { return '<col style="width:' + w + '">'; }).join('') + '</colgroup>';
     var header = '<tr>' +
@@ -4553,7 +6570,6 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var st = getStatusById(i.status) || state.statuses[0];
       var tp = i.typeId ? getTypeById(i.typeId) : null;
       var fu = i.followUp || {};
-      var remarkTxt = (i.remarks || []).map(function (r) { return trContent(r.content); }).join(' / ');
       return '<tr data-id="' + escapeHtml(i.id) + '">' +
         (state.selMode ? '<td class="followup-sel-col"><input type="checkbox" class="sel-checkbox" data-sel-id="' + escapeHtml(i.id) + '"' + (state.selSet[i.id] ? ' checked' : '') + '></td>' : '') +
         '<td class="col-no">' + (idx + 1) + '</td>' +
@@ -4565,7 +6581,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           '</div>' +
           '<div style="font-size:10px;color:var(--ind-text-2);margin-top:2px">' + escapeHtml(trContent(i.customer)) + '</div></td>' +
         '<td class="col-status-remark"><span style="color:' + st.color + ';font-weight:600">' + escapeHtml(statusName(st)) + '</span>' +
-          (remarkTxt ? '<div style="font-size:10px;color:var(--ind-text-2);margin-top:2px">' + escapeHtml(remarkTxt) + '</div>' : '') + '</td>' +
+          (i.remarks && i.remarks.length ? '<div class="fu-remarks">' + i.remarks.map(function (r) {
+            var who = r.byName || r.by || '';
+            return '<div class="fu-remark-line">' +
+              (who ? '<span class="fu-remark-who" title="' + escapeHtml(who) + '">' + escapeHtml(who) + '</span>' : '') +
+              '<span class="fu-remark-txt" title="' + escapeHtml(trContent(r.content)) + '">' + escapeHtml(trContent(r.content)) + '</span>' +
+              '<span class="fu-remark-when">' + escapeHtml(formatTime(r.createdAt)) + '</span>' +
+            '</div>';
+          }).join('') + '</div>' : '') + '</td>' +
         '<td><div class="fu-cell fu-category-text">' + escapeHtml(fu.category || (tp ? typeName(tp) : '-')) + '</div></td>' +
         '<td><div class="fu-cell" data-fu="isdPic" contenteditable="true">' + escapeHtml(fu.isdPic || '') + '</div></td>' +
         '<td><div class="fu-cell" data-fu="iePic" contenteditable="true">' + escapeHtml(fu.iePic || '') + '</div></td>' +
@@ -4579,6 +6602,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }).join('');
 
     container.innerHTML = '<div class="followup-wrap"><div class="followup-scroll"><table class="followup">' + colgroup + '<thead>' + header + '</thead><tbody>' + rows + '</tbody></table></div></div>';
+    fuEnableResize(container.querySelector('table.followup'), !!state.selMode);
     // Req8: 还原带格式的单元格（innerHTML）
     container.querySelectorAll('.fu-cell[data-fu]').forEach(function (cell) {
       var tr = cell.closest('tr');
@@ -4657,7 +6681,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         return t('dateLogTip')
           .replace('{from}', hit.f || '-')
           .replace('{to}', hit.to || '-')
-          .replace('{reason}', hs[i].r);
+          .replace('{reason}', hs[i].r)
+          .replace('{by}', histActor(hs[i]) || '—');
       }
     }
     return '';
@@ -4671,7 +6696,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       (e.c || []).forEach(function (c) {
         // 仅统计「已有日期 → 新日期」的改期；空值首次填写不算改期
         if (c.k === 'followUp.' + field && String(c.f || '').trim()) {
-          out.push({ t: e.t, from: c.f, to: c.to, r: e.r || '' });
+          out.push({ t: e.t, from: c.f, to: c.to, r: e.r || '', by: histActor(e) || '—' });
         }
       });
     });
@@ -4737,7 +6762,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var body = logs.length
       ? '<ul class="log-list">' + logs.map(function (x) {
           return '<li class="log-item">' +
-            '<div class="log-time">' + formatTime(x.t) + '</div>' +
+            '<div class="log-meta"><span class="log-time">' + formatTime(x.t) + '</span>' +
+            '<span class="log-by">' + escapeHtml(t('auditBy')) + '：' + escapeHtml(x.by || '—') + '</span></div>' +
             '<ul class="log-changes">' +
               '<li class="log-change">' +
                 '<span class="log-from">' + escapeHtml(normDateText(x.from) || '—') + '</span> → ' +
@@ -4949,6 +6975,68 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     renderRailFilters();
     renderQuickCustom();
     renderPendingAlert();
+    applyRoleVisibilities();
+    renderRoleBadge();
+    // 入口层可见时同步刷新卡片统计（云端数据合并后计数会更新）
+    var entryEl = document.getElementById('board-entry');
+    if (entryEl && !entryEl.hidden) renderBoardEntry();
+  }
+
+  // 游客模式下：隐藏编辑入口（集中批量打 .only-lead 标记，避免改每个渲染函数）
+  function applyRoleVisibilities() {
+    var editableSelectors = [
+      // 卡片内操作按钮（动态渲染）
+      '[data-action="delete"]',
+      '[data-action="edit"]',
+      '[data-act="del"]',
+      // 批量删除入口
+      '#btn-batch-delete',
+      '#btn-delete-selected',
+      '#btn-delete-filtered',
+      // 附件删除
+      '[data-attach-del]',
+      '[data-attach-delete]',
+      // 跟进表日历按钮 / 改期 / 改状态
+      '.fu-cal-btn',
+      '.fu-cal-open',
+      '.fu-date-dot',
+      '.fu-date-log',
+      '.status-select',
+      '.card-status-select',
+      '.followup .followup-edit-row',
+      // 播放器编辑入口（注意：不要隐藏 .pl-edit 本身，那是描述展示区）
+      '.pl-cal-btn',
+      '[data-action="edit-zh"]',
+      '[data-pl-attach]',
+      '[data-pl-strike]',
+      // 导出 / 回收站 / 导入（跟进人及以上）
+      '#btn-export',
+      '#btn-trash-open',
+      '#btn-import-ppt',
+      // 参数设置（左栏齿轮）
+      '[data-mod="settings"]',
+      // 清除筛选按钮
+      '.btn-clear-filter',
+      '.btn-clear-filter-2',
+      '.btn-clear-filter-3'
+    ];
+    editableSelectors.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        el.classList.add('only-lead');
+      });
+    });
+
+    // 渲染后按角色实时启用/禁用写控件：游客只读（可看不可改）
+    var editable = canEdit();
+    document.querySelectorAll('select[data-action="status"], select[data-pl-status], select[data-fu]').forEach(function (el) {
+      el.disabled = !editable;
+    });
+    document.querySelectorAll('.fu-cell[data-fu], [data-pl-detail]').forEach(function (el) {
+      el.setAttribute('contenteditable', editable ? 'true' : 'false');
+    });
+    document.querySelectorAll('.remark-input, [data-action="add-remark"], [data-action="del-remark"], [data-action="pl-add-remark"]').forEach(function (el) {
+      el.style.display = editable ? '' : 'none';
+    });
   }
 
   /* =========================================================
@@ -4966,14 +7054,338 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         escapeHtml(b.id) + '">' + escapeHtml(b.name) + (b.id === ACTIVE_BOARD ? ' ✓' : '') + '</button>';
     }).join('');
   }
+  /* =========================================================
+   * 表格选择入口层（全屏卡片）
+   * ========================================================= */
+  var RECENT_KEY = 'feedback-issues-recent';
+  function beRecents() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function beMarkRecent(id) {
+    var r = beRecents();
+    r[id] = Date.now();
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch (e) {}
+  }
+  function beIssuesOf(b) {
+    if (b.id === ACTIVE_BOARD && state.issues) return state.issues;
+    var key = b.id === DEFAULT_BOARD_ID ? BASE_KEYS.issues : BASE_KEYS.issues + ':' + b.id;
+    try { return JSON.parse(localStorage.getItem(key) || '[]') || []; } catch (e) { return []; }
+  }
+  function boardEntryStats() {
+    var map = {};
+    boardsList().forEach(function (b) {
+      var s = { total: 0, pending: 0, updatedAt: 0, lastBy: '' };
+      beIssuesOf(b).forEach(function (i) {
+        if (!i) return;
+        s.total++;
+        if (i.status === 'wait-feedback') s.pending++;
+        var ts = i.updatedAt || i.createdAt || 0;
+        if (ts > s.updatedAt) {
+          s.updatedAt = ts;
+          var h = (i.history && i.history.length) ? i.history[i.history.length - 1] : null;
+          s.lastBy = (h && (h.byName || h.by)) || i.createdBy || '';
+        }
+      });
+      map[b.id] = s;
+    });
+    return map;
+  }
+  var beView = 'carousel';
+  var beSel = 0;
+  var beQuery = '';
+
+  function beStat(stats, b) {
+    return stats[b.id] || { total: 0, pending: 0, updatedAt: 0, lastBy: '' };
+  }
+
+  function beCardInner(b, s, idx) {
+    var pct = s.total ? Math.round(s.pending / s.total * 100) : 0;
+    var isCur = b.id === ACTIVE_BOARD;
+    return '<div class="be-c-top"><span class="be-idx">BOARD ' + (idx < 9 ? '0' : '') + (idx + 1) + '</span>' +
+        (isCur ? '<span class="be-tag cur">' + t('beCurrent') + '</span>' : '<span class="be-tag"></span>') +
+      '</div>' +
+      '<div class="be-c-name">' + escapeHtml(b.name) +
+        (s.pending > 0 ? '<span class="be-badge" title="' + t('bePending') + '">' + s.pending + '</span>' : '') +
+      '</div>' +
+      (s.lastBy ? '<div class="be-c-last">' + t('beLastBy') + ' ' + escapeHtml(s.lastBy) + '</div>' : '') +
+      '<div class="be-c-stats">' +
+        '<div><b>' + s.pending + '</b><span>' + t('bePending') + '</span></div>' +
+        '<div><b>' + s.total + '</b><span>' + t('beRecords') + '</span></div>' +
+      '</div>' +
+      '<div class="be-c-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="be-c-time">' + t('beUpdated') + ' ' + (s.updatedAt ? formatTime(s.updatedAt) : t('beNoData')) + '</div>' +
+      '<button type="button" class="be-enter">' + t('beEnter') + '</button>';
+  }
+
+  function beCardHTML(b, s, idx, role) {
+    return '<article class="be-card ' + role + '" data-board="' + escapeHtml(b.id) + '" tabindex="0" role="button">' +
+      beCardInner(b, s, idx) + '</article>';
+  }
+
+  // 轮播使用常驻节点：切换时只改 class，卡片才能像附件那样平滑滑动
+  var beNodes = {};
+  function beEnsureNodes(list, stats, all) {
+    var grid = document.getElementById('be-grid');
+    var keep = {};
+    var idxMap = {};
+    all.forEach(function (b, i) { idxMap[b.id] = i; });
+    list.forEach(function (b) {
+      var el = beNodes[b.id];
+      if (!el) {
+        el = document.createElement('article');
+        el.className = 'be-card pos-hide';
+        el.setAttribute('data-board', b.id);
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'button');
+        grid.appendChild(el);
+        beNodes[b.id] = el;
+      }
+      keep[b.id] = 1;
+      var idx = typeof idxMap[b.id] === 'number' ? idxMap[b.id] : 0;
+      el.innerHTML = beCardInner(b, beStat(stats, b), idx);
+    });
+    Object.keys(beNodes).forEach(function (id) {
+      if (keep[id]) return;
+      if (beNodes[id].parentNode) beNodes[id].parentNode.removeChild(beNodes[id]);
+      delete beNodes[id];
+    });
+  }
+  function beLayoutMap(n) {
+    var m = {};
+    if (n === 1) m[0] = 'pos-mid';
+    else if (n === 2) { m[(beSel + 1) % 2] = 'pos-right'; m[beSel] = 'pos-mid'; }
+    else if (n > 2) {
+      m[(beSel + n - 1) % n] = 'pos-left';
+      m[(beSel + 1) % n] = 'pos-right';
+      m[beSel] = 'pos-mid';
+    }
+    return m;
+  }
+
+  function beNewCardHTML() {
+    return '<button type="button" class="be-card new" id="be-new-board">' +
+      '<span class="be-plus">+</span><span class="be-new-t">' + t('beNew') + '</span>' +
+      '<span class="be-new-s">' + t('beNewSub') + '</span></button>';
+  }
+
+  function beEnterBoard(id) {
+    if (!id) return;
+    beMarkRecent(id);
+    hideBoardEntry();
+    if (id !== ACTIVE_BOARD) switchBoard(id);
+  }
+
+  function beBindEntry(stage, grid, dots, list) {
+    var n = list.length;
+    grid.onclick = function (e) {
+      var card = e.target.closest ? e.target.closest('.be-card') : null;
+      if (!card || card.classList.contains('new')) return;
+      var id = card.getAttribute('data-board');
+      if (beView === 'grid' || card.classList.contains('pos-mid')) { beEnterBoard(id); return; }
+      for (var i = 0; i < n; i++) {
+        if (list[i].id === id) { beSel = i; renderBoardEntry(); return; }
+      }
+    };
+    if (dots) dots.onclick = function (e) {
+      var d = e.target.getAttribute('data-dot');
+      if (d != null) { beSel = +d; renderBoardEntry(); }
+    };
+    grid.onkeydown = function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var card = e.target.closest ? e.target.closest('.be-card') : null;
+      if (!card) return;
+      e.preventDefault();
+      card.click();
+    };
+    var prev = document.getElementById('be-prev');
+    var next = document.getElementById('be-next');
+    var tg = document.getElementById('be-view-toggle');
+    if (prev) prev.onclick = function () { if (!n) return; beSel = (beSel - 1 + n) % n; renderBoardEntry(); };
+    if (next) next.onclick = function () { if (!n) return; beSel = (beSel + 1) % n; renderBoardEntry(); };
+    if (tg) tg.onclick = function () {
+      beView = beView === 'carousel' ? 'grid' : 'carousel';
+      renderBoardEntry();
+    };
+    var nb = document.getElementById('be-new-board');
+    if (nb) nb.onclick = function () { createBoard(true); };
+    var nb2 = document.getElementById('be-new-btn');
+    if (nb2) nb2.onclick = function () { createBoard(true); };
+
+    if (!stage.__beBound) {
+      stage.__beBound = true;
+      var sx = 0, dragging = false;
+      stage.addEventListener('pointerdown', function (e) {
+        if (e.target.closest('.be-nav') || e.target.closest('.be-dots')) return;
+        dragging = true; sx = e.clientX;
+      });
+      stage.addEventListener('pointerup', function (e) {
+        if (!dragging) return;
+        dragging = false;
+        if (beView !== 'carousel') return;
+        var total = boardsList().length;
+        var dx = e.clientX - sx;
+        if (total < 2 || Math.abs(dx) < 40) return;
+        beSel = dx < 0 ? (beSel + 1) % total : (beSel - 1 + total) % total;
+        renderBoardEntry();
+      });
+      stage.addEventListener('pointercancel', function () { dragging = false; });
+    }
+  }
+
+  function renderBoardEntry() {
+    var stage = document.getElementById('be-stage');
+    var grid = document.getElementById('be-grid');
+    var dots = document.getElementById('be-dots');
+    if (!stage || !grid) return;
+    var stats = boardEntryStats();
+    var all = boardsList().slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+    // 最近访问优先，其次按用户排序
+    var recents = beRecents();
+    all.sort(function (a, b) {
+      var ra = recents[a.id] || 0, rb = recents[b.id] || 0;
+      if (ra !== rb) return rb - ra;
+      return (a.order || 0) - (b.order || 0);
+    });
+    var q = (beQuery || '').trim().toLowerCase();
+    var list = q ? all.filter(function (b) { return (b.name || '').toLowerCase().indexOf(q) >= 0; }) : all;
+    var n = list.length;
+    var userEl = document.getElementById('be-user');
+    if (userEl) userEl.textContent = userLabel() || '—';
+    var metaEl = document.getElementById('be-meta');
+    if (metaEl) metaEl.textContent = q ? (n + ' / ' + all.length) : (n + ' ' + t('beBoards'));
+    var searchEl = document.getElementById('be-search');
+    if (searchEl) {
+      searchEl.style.display = all.length > 6 ? '' : 'none';
+      searchEl.placeholder = t('beSearch');
+      if (searchEl.value !== beQuery) searchEl.value = beQuery;
+      searchEl.oninput = function () { beQuery = this.value; renderBoardEntry(); };
+    }
+
+    if (beView === 'grid') {
+      grid.className = 'be-grid';
+      beNodes = {};
+      var gh = list.map(function (b, idx) { return beCardHTML(b, beStat(stats, b), idx, ''); }).join('');
+      if (canEdit()) gh += beNewCardHTML();
+      grid.innerHTML = gh;
+    } else {
+      var wasGrid = grid.classList.contains('be-grid');
+      grid.className = 'be-deck';
+      if (wasGrid) { grid.innerHTML = ''; beNodes = {}; }
+      if (!n) {
+        grid.innerHTML = '<div class="be-empty">' + t('beNoData') + '</div>';
+        beNodes = {};
+      } else {
+        if (beSel >= n) beSel = n - 1;
+        beEnsureNodes(list, stats, all);
+        var pos = beLayoutMap(n);
+        list.forEach(function (b, i) {
+          var el = beNodes[b.id];
+          if (!el) return;
+          var cls = 'be-card ' + (pos[i] || 'pos-hide');
+          if (el.className !== cls) el.className = cls;
+          el.tabIndex = pos[i] ? 0 : -1;
+        });
+      }
+    }
+
+    if (dots) {
+      if (beView === 'carousel' && n > 1) {
+        dots.style.display = '';
+        var dh = '';
+        for (var d = 0; d < n; d++) dh += '<i class="' + (d === beSel ? 'on' : '') + '" data-dot="' + d + '"></i>';
+        dots.innerHTML = dh;
+      } else {
+        dots.style.display = 'none';
+        dots.innerHTML = '';
+      }
+    }
+
+    var tg = document.getElementById('be-view-toggle');
+    if (tg) tg.textContent = beView === 'grid' ? t('beCollapse') : t('beExpand');
+    var newBtn = document.getElementById('be-new-btn');
+    if (newBtn) {
+      newBtn.textContent = t('beNew');
+      newBtn.style.display = (canEdit() && beView === 'carousel') ? '' : 'none';
+    }
+    var showNav = beView === 'carousel' && n > 2;
+    var prev = document.getElementById('be-prev');
+    var next = document.getElementById('be-next');
+    if (prev) prev.style.display = showNav ? '' : 'none';
+    if (next) next.style.display = showNav ? '' : 'none';
+
+    beBindEntry(stage, grid, dots, list);
+  }
+  function showBoardEntry() {
+    var el = document.getElementById('board-entry');
+    if (!el) return;
+    var list = boardsList();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === ACTIVE_BOARD) beSel = i;
+    }
+    renderBoardEntry();
+    el.hidden = false;
+  }
+
+  // 入口层键盘左右切换（仅轮播模式）
+  document.addEventListener('keydown', function (e) {
+    var el = document.getElementById('board-entry');
+    if (!el || el.hidden || beView !== 'carousel') return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    var total = boardsList().length;
+    if (total < 2) return;
+    e.preventDefault();
+    beSel = e.key === 'ArrowRight' ? (beSel + 1) % total : (beSel - 1 + total) % total;
+    renderBoardEntry();
+  });
+  function hideBoardEntry() {
+    var el = document.getElementById('board-entry');
+    if (el) el.hidden = true;
+  }
+
   function switchBoard(id) {
     if (!id || id === ACTIVE_BOARD) return;
-    ACTIVE_BOARD = id;
-    try { localStorage.setItem(BASE_KEYS.activeBoard, id); } catch (e) {}
-    initData();
-    render();
+    var list = boardsList();
+    var from = 0, to = 0;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === ACTIVE_BOARD) from = i;
+      if (list[i].id === id) to = i;
+    }
+    var dir = to >= from ? 1 : -1;
+
+    function apply() {
+      ACTIVE_BOARD = id;
+      try { localStorage.setItem(BASE_KEYS.activeBoard, id); } catch (e) {}
+      initData();
+      render();
+      renderRoleBadge();
+      var cur = boardsList().filter(function (b) { return b.id === id; })[0];
+      showBoardSwitchToast(cur ? cur.name : '', id);
+    }
+
+    var app = document.querySelector('.app');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!app || reduce) { apply(); return; }
+
+    // 整页横向滑动：先向左/右退出，再换数据从反方向滑入
+    app.style.transition = 'transform .24s cubic-bezier(.4,0,.2,1), opacity .24s';
+    app.style.transform = 'translateX(' + (dir > 0 ? '-64px' : '64px') + ')';
+    app.style.opacity = '.4';
+    setTimeout(function () {
+      apply();
+      app.style.transition = 'none';
+      app.style.transform = 'translateX(' + (dir > 0 ? '64px' : '-64px') + ')';
+      void app.offsetWidth;
+      app.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s';
+      app.style.transform = 'translateX(0)';
+      app.style.opacity = '1';
+      setTimeout(function () {
+        app.style.transition = '';
+        app.style.transform = '';
+        app.style.opacity = '';
+      }, 340);
+    }, 240);
   }
-  function createBoard() {
+  function createBoard(fromEntry) {
     askInput(t('boardNamePrompt'), t('boardDefaultName'), function (name) {
       var id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       // 复制基础配置：状态 / 类型 / 跟进状态
@@ -4986,6 +7398,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       list.push({ id: id, name: name, order: list.length });
       try { localStorage.setItem(BASE_KEYS.boards, JSON.stringify(list)); } catch (e) {}
       switchBoard(id);
+      if (fromEntry) hideBoardEntry();
       cloudQueuePush(BASE_KEYS.boards);
       toast(t('boardCreated'));
     });
@@ -5048,6 +7461,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     });
     menu.addEventListener('click', function (e) {
       e.stopPropagation();
+      if (e.target.id === 'btn-board-entry') { closeBoardMenu(); showBoardEntry(); return; }
       if (e.target.id === 'btn-board-new') { closeBoardMenu(); createBoard(); return; }
       if (e.target.id === 'btn-board-rename') { closeBoardMenu(); renameBoard(); return; }
       if (e.target.id === 'btn-board-delete') { closeBoardMenu(); deleteBoard(); return; }
@@ -5164,7 +7578,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var pend = 0;
     files.forEach(function (f) {
       if (f.size > ATTACH_MAX) { pend++; return; }
-      readFileAttach(f).then(function (att) { newFormAttachments.push(att); renderNewAttachList(); });
+      readFileAttach(f).then(function (att) {
+        var aa = actorInfo();
+        att.by = actorText(aa); att.byId = aa.id; att.byName = aa.name; att.byDept = aa.dept;
+        newFormAttachments.push(att); renderNewAttachList();
+      });
     });
     if (pend) toast(t('attachTooLarge'));
     e.target.value = '';
@@ -5204,6 +7622,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       time = pad(nowD.getHours()) + ':' + pad(nowD.getMinutes());
     }
     var typeObj = typeId ? getTypeById(typeId) : null;
+    var actor = actorInfo();
+    var submitter = actorText(actor);
     state.issues.unshift({
       id: uid(),
       boardId: ACTIVE_BOARD,
@@ -5215,7 +7635,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       status: 'wait-feedback',
       statusUpdatedAt: Date.now(),
       createdAt: Date.now(),
-      history: [{ t: Date.now(), op: 'create', c: [] }],
+      createdBy: submitter,
+      createdById: actor.id,
+      createdByName: actor.name,
+      history: [{ t: Date.now(), op: 'create', by: submitter, byId: actor.id, byName: actor.name, byDept: actor.dept, c: [] }],
       remarks: [],
       attachments: newFormAttachments.slice(),
       followUp: { module:'', category: typeObj ? typeObj.name : '', isdPic:'', iePic:'', ieRequirement:'', fsDate:'', fsStatus:'', devDate:'', devStatus:'', ftDate:'', ftStatus:'', deadline:'' }
@@ -5256,10 +7679,13 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (idx === -1) return;
     var issue = state.issues[idx];
     var action = btn.getAttribute('data-action');
+    // 游客只能查看：只放行展开备注与查看修改记录，其余编辑动作一律拦截
+    if (!canEdit() && action !== 'toggle-remarks' && action !== 'edit-log') return;
 
     if (action === 'edit') {
       state.editingId = state.editingId === id ? null : id;
       render();
+      cloudPollRefresh();
     } else if (action === 'delete') {
       confirmDialog(t('deleteTitle'), t('deleteConfirm'), t('delete'), function () {
         deleteWithTrash([id], 'single');
@@ -5267,6 +7693,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     } else if (action === 'cancel-edit') {
       state.editingId = null;
       render();
+      cloudPollRefresh();
     } else if (action === 'save-edit') {
       saveEdit(card, idx);
     } else if (action === 'toggle-remarks') {
@@ -5282,7 +7709,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var content = input.value.trim();
       if (!content) return;
       issue.remarks = issue.remarks || [];
-      issue.remarks.push({ id: uid(), content: content, createdAt: Date.now() });
+      var ra = actorInfo();
+      issue.remarks.push({ id: uid(), content: content, createdAt: Date.now(), by: actorText(ra), byId: ra.id, byName: ra.name, byDept: ra.dept });
+      appendOp(issue, 'remark-add', content);
       issue.updatedAt = Date.now();
       saveIssues();
       state.expandedRemarks[id] = true;
@@ -5294,9 +7723,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       if (!rid) return;
       if (!window.confirm(t('delRemarkConfirm'))) return;
       var rarr = issue.remarks || [];
+      var removed = '';
       for (var k = 0; k < rarr.length; k++) {
-        if (rarr[k].id === rid) { rarr.splice(k, 1); break; }
+        if (rarr[k].id === rid) { removed = rarr[k].content || ''; rarr.splice(k, 1); break; }
       }
+      appendOp(issue, 'remark-del', removed);
       issue.updatedAt = Date.now();
       saveIssues();
       refreshRemarks(card, issue);
@@ -5309,6 +7740,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.getElementById('card-view').addEventListener('change', function (e) {
     var sel = e.target.closest ? e.target.closest('[data-action="status"]') : null;
     if (!sel) return;
+    // 游客不可改状态
+    if (!canEdit()) {
+      var c0 = sel.closest('.issue');
+      var i0 = c0 ? state.issues.findIndex(function (i) { return i.id === c0.getAttribute('data-id'); }) : -1;
+      if (i0 !== -1) sel.value = state.issues[i0].status;
+      toast(t('userNoPermission'));
+      return;
+    }
     var card = sel.closest('.issue');
     if (!card) return;
     var id = card.getAttribute('data-id');
@@ -5336,32 +7775,53 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       return;
     }
     var before = issueSnapshot(issue);
-    issue.customer = customer;
-    issue.description = description;
+    // 先在副本上算出“改完之后的样子”，不改原对象：万一撞车取消，也不会留下未保存的脏改动
+    var next = JSON.parse(JSON.stringify(issue));
+    next.customer = customer;
+    next.description = description;
     var zhVal = card.querySelector('[data-edit="descriptionZh"]');
     if (zhVal) {
       var zh = zhVal.value.trim();
-      if (zh) issue.descriptionZh = zh; else delete issue.descriptionZh;
+      if (zh) next.descriptionZh = zh; else delete next.descriptionZh;
     }
-    issue.level = card.querySelector('[data-edit="level"]').value;
+    next.level = card.querySelector('[data-edit="level"]').value;
     var oldStatus = issue.status;
-    issue.status = card.querySelector('[data-edit="status"]').value;
+    next.status = card.querySelector('[data-edit="status"]').value;
     // 只有用户真的改了状态才记状态时间，单纯改备注不能把状态判成“更新的一方”
-    if (issue.status !== oldStatus) issue.statusUpdatedAt = Date.now();
-    issue.typeId = typeId || null;
+    if (next.status !== oldStatus) next.statusUpdatedAt = Date.now();
+    next.typeId = typeId || null;
     // Category 与「异常类型」同一字段：随类型选择同步写入，保证看板与导出一致
-    if (!issue.followUp) issue.followUp = {};
+    if (!next.followUp) next.followUp = {};
     var typeObj = typeId ? getTypeById(typeId) : null;
-    issue.followUp.category = typeObj ? typeObj.name : '';
+    next.followUp.category = typeObj ? typeObj.name : '';
     var date = card.querySelector('[data-edit="date"]').value;
     var time = card.querySelector('[data-edit="time"]').value;
-    issue.occurredAt = toISOish(date, time);
-    issue.updatedAt = Date.now();
-    appendHistory(issue, before);
-    saveIssues();
-    onWaitStatusChanged(issue.id, oldStatus, issue.status);
-    state.editingId = null;
-    render();
+    next.occurredAt = toISOish(date, time);
+
+    var applyEdit = function () {
+      Object.keys(next).forEach(function (k) { issue[k] = next[k]; });
+      Object.keys(issue).forEach(function (k) { if (!(k in next)) delete issue[k]; });
+      issue.updatedAt = Date.now();
+      appendHistory(issue, before);
+      saveIssues();
+      onWaitStatusChanged(issue.id, oldStatus, issue.status);
+      state.editingId = null;
+      render();
+      cloudPollRefresh();
+    };
+    // 保存前做一次冲突检查：我改的字段里有没有被别人同时改掉
+    var patch = (cloud.on && cloud.snap[issue.id]) ? cloudIssuePatch(next, cloud.snap[issue.id]) : {};
+    if (!Object.keys(patch).length) { applyEdit(); return; }
+    cloudCheckConflict(issue.id, patch, function (hit) {
+      if (!hit.length) { applyEdit(); return; }
+      confirmDialog(
+        t('conflictTitle'),
+        t('conflictBody').replace('{fields}', hit.map(conflictFieldLabel).join(lang === 'en' ? ', ' : '、')),
+        t('conflictOverwrite'),
+        applyEdit
+      );
+      // 取消则什么都不写，编辑态保留，用户可以先同步或继续修改
+    });
   }
 
   /* =========================================================
@@ -5370,6 +7830,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.addEventListener('blur', function (e) {
     var cell = e.target.closest ? e.target.closest('.fu-cell[data-fu]') : null;
     if (!cell) return;
+    // 游客只读：禁止通过跟进表单元格写数据
+    if (!canEdit()) return;
     var tr = cell.closest('tr');
     var holder = tr || cell.closest('[data-pid]'); // 表格行 或 播放器幻灯片
     if (!holder) return;
@@ -5552,6 +8014,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   });
   // 批量居中：ISD PIC ~ Deadline 所有列一次性设为水平居中
   document.getElementById('fmt-batch-center').addEventListener('click', function () {
+    if (!canEdit()) return; // 游客只读
     var fields = ['isdPic','iePic','ieRequirement','fsDate','fsStatus','devDate','devStatus','ftDate','ftStatus','deadline','deadlineStatus'];
     boardIssues().forEach(function (issue) {
       if (!issue.followUp) issue.followUp = {};
@@ -5574,6 +8037,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   });
   // 保存当前单元格的样式（text-align/display 等）到 fu[field+'_style']
   function saveCellStyleState() {
+    if (!canEdit()) return; // 游客只读
     var cell = fmtActiveCell;
     if (!cell) return;
     var tr = cell.closest('tr');
@@ -5609,6 +8073,16 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.addEventListener('change', function (e) {
     var sel = e.target.closest ? e.target.closest('select[data-fu]') : null;
     if (!sel) return;
+    // 游客只读：状态下拉等写操作一律拦截
+    if (!canEdit()) {
+      var tr0 = sel.closest('tr');
+      var h0 = tr0 || sel.closest('[data-pid]');
+      var id0 = h0 ? h0.getAttribute(tr0 ? 'data-id' : 'data-pid') : null;
+      var i0 = state.issues.findIndex(function (i) { return i.id === id0; });
+      if (i0 !== -1) sel.value = state.issues[i0].followUp[sel.getAttribute('data-fu')] || '';
+      toast(t('userNoPermission'));
+      return;
+    }
     var tr = sel.closest('tr');
     var holder = tr || sel.closest('[data-pid]'); // 表格行 或 播放器幻灯片
     if (!holder) return;
@@ -5643,6 +8117,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     playerState.open = true;
     playerMask.hidden = false;
     document.body.style.overflow = 'hidden';
+    cloudPollRefresh();
     // 字体工具栏移入播放器顶部（DOM 移动保留事件监听）
     var slot = document.getElementById('player-toolbar-slot');
     if (slot && fmtToolbar.parentNode !== slot) slot.appendChild(fmtToolbar);
@@ -5657,6 +8132,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     stopPlayerAuto();
     playerState.open = false;
     playerMask.hidden = true;
+    cloudPollRefresh();
     // 工具栏归位到视图栏并复位状态
     if (fmtToolbarHome.parent) fmtToolbarHome.parent.insertBefore(fmtToolbar, fmtToolbarHome.next);
     hideFmtToolbar();
@@ -5801,7 +8277,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         '<a class="attach-link" href="#" data-attach-link title="' + escapeHtml(a.name) + ' (' + fmtSize(a.size) + ')">' +
           '<span class="attach-icon">' + attachIcon(a.type) + '</span>' +
           '<span class="attach-name">' + escapeHtml(a.name) + '</span>' +
-          '<span class="attach-size">' + fmtSize(a.size) + '</span>' +
+          '<span class="attach-size">' + fmtSize(a.size) + (histActor(a) ? ' · ' + escapeHtml(histActor(a)) : '') + '</span>' +
         '</a>' +
         (previewable ? '<span class="attach-preview" data-attach-preview title="预览">👁</span>' : '') +
         '<span class="attach-dl" data-attach-download title="' + escapeHtml(t('attachDownload')) + '">⤓</span>' +
@@ -5828,14 +8304,21 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (!state.issues[idx].attachments) state.issues[idx].attachments = [];
     var arr = Array.prototype.slice.call(files);
     var added = 0, processed = 0, tooLarge = 0;
+    var addedNames = [];
     if (!arr.length) { done && done(0, 0); return; }
     arr.forEach(function (f) {
       readFileAttach(f).then(function (att) {
-        state.issues[idx].attachments.push(att); added++;
+        var aa = actorInfo();
+        att.by = actorText(aa); att.byId = aa.id; att.byName = aa.name; att.byDept = aa.dept;
+        state.issues[idx].attachments.push(att); added++; addedNames.push(f.name);
       }).catch(function () { tooLarge++; }).then(function () {
         processed++;
         if (processed === arr.length) {
-          if (added) { state.issues[idx].updatedAt = Date.now(); saveIssues(); }
+          if (added) {
+            appendOp(state.issues[idx], 'attach-add', addedNames.join('、'));
+            state.issues[idx].updatedAt = Date.now();
+            saveIssues();
+          }
           done && done(added, tooLarge);
         }
       });
@@ -5856,6 +8339,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var remarkItems = remarks.length
       ? remarks.map(function (r) {
           return '<li class="remark-item">' +
+            (histActor(r) ? '<span class="remark-by">' + escapeHtml(histActor(r)) + '</span>' : '') +
             '<span class="remark-content">' + escapeHtml(trContent(r.content)) + '</span>' +
             '<span class="remark-time">' + formatTime(r.createdAt) + '</span>' +
             '<span class="remark-del" data-action="del-remark" data-remark-id="' + escapeHtml(r.id) + '" title="' + escapeHtml(t('delRemark')) + '" role="button" tabindex="0">×</span>' +
@@ -5948,6 +8432,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   playerMask.addEventListener('blur', function (e) {
     var d = e.target.closest ? e.target.closest('[data-pl-detail]') : null;
     if (!d) return;
+    if (!canEdit()) return; // 游客只读
     var slide = d.closest('.player-slide');
     if (!slide) return;
     var id = slide.getAttribute('data-pid');
@@ -5981,6 +8466,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var idx = state.issues.findIndex(function (x) { return x.id === id; });
     if (idx === -1) return;
     if (e.target.hasAttribute('data-pl-status')) {
+      // 游客不可改状态
+      if (!canEdit()) {
+        e.target.value = state.issues[idx].status;
+        toast(t('userNoPermission'));
+        return;
+      }
       var oldStatus = state.issues[idx].status;
       var before = issueSnapshot(state.issues[idx]);
       state.issues[idx].status = e.target.value;
@@ -6005,6 +8496,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (!strikeBtn) return;
     var slide = strikeBtn.closest('.player-slide');
     if (!slide) return;
+    if (!canEdit()) return; // 游客只读
     var det = slide.querySelector('[data-pl-detail]');
     if (!det) return;
     det.focus();
@@ -6025,6 +8517,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   playerMask.addEventListener('click', function (e) {
     var addBtn = e.target.closest ? e.target.closest('[data-pl-attach]') : null;
     if (addBtn) {
+      if (!canEdit()) return; // 游客只读
       var sl = addBtn.closest('.player-slide');
       var inp = sl ? sl.querySelector('[data-pl-attach-input]') : null;
       if (inp) inp.click();
@@ -6032,6 +8525,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }
     var delBtn = e.target.closest ? e.target.closest('[data-attach-del]') : null;
     if (delBtn) {
+      if (!canEdit()) return; // 游客只读
       var item = delBtn.closest('.attach-item');
       var slide = delBtn.closest('.player-slide');
       var card = delBtn.closest('[data-id]');
@@ -6041,7 +8535,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var idx = state.issues.findIndex(function (x) { return x.id === id; });
       if (idx === -1) return;
       var aid = item.getAttribute('data-attach-id');
+      var delName = '';
+      (state.issues[idx].attachments || []).forEach(function (a) { if (a.id === aid) delName = a.name || ''; });
       state.issues[idx].attachments = (state.issues[idx].attachments || []).filter(function (a) { return a.id !== aid; });
+      appendOp(state.issues[idx], 'attach-del', delName);
       state.issues[idx].updatedAt = Date.now();
       saveIssues();
       if (slide) renderPlayerSlide(); else render();
@@ -6054,6 +8551,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   playerMask.addEventListener('change', function (e) {
     var inp = e.target.closest ? e.target.closest('[data-pl-attach-input]') : null;
     if (!inp || !inp.files || !inp.files.length) return;
+    if (!canEdit()) { inp.value = ''; return; } // 游客只读
     var slide = inp.closest('.player-slide');
     var id = slide ? slide.getAttribute('data-pid') : null;
     if (!id) return;
@@ -6109,7 +8607,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var idx = state.issues.findIndex(function (x) { return x.id === id; });
       if (idx === -1) return;
       var aid = item.getAttribute('data-attach-id');
+      var delName = '';
+      (state.issues[idx].attachments || []).forEach(function (a) { if (a.id === aid) delName = a.name || ''; });
       state.issues[idx].attachments = (state.issues[idx].attachments || []).filter(function (a) { return a.id !== aid; });
+      appendOp(state.issues[idx], 'attach-del', delName);
       state.issues[idx].updatedAt = Date.now();
       saveIssues();
       render();
@@ -6153,12 +8654,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var id = slide.getAttribute('data-pid');
     var idx = state.issues.findIndex(function (x) { return x.id === id; });
     if (idx === -1) return;
+    if (!canEdit()) return; // 游客只读：禁止新增/删除备注
     if (e.target.closest('[data-action="pl-add-remark"]')) {
       var input = slide.querySelector('[data-action="remark-input"]');
       var content = input.value.trim();
       if (!content) { input.focus(); return; }
       if (!state.issues[idx].remarks) state.issues[idx].remarks = [];
-      state.issues[idx].remarks.push({ id: uid(), content: content, createdAt: Date.now() });
+      var rpa = actorInfo();
+      state.issues[idx].remarks.push({ id: uid(), content: content, createdAt: Date.now(), by: actorText(rpa), byId: rpa.id, byName: rpa.name, byDept: rpa.dept });
+      appendOp(state.issues[idx], 'remark-add', content);
       state.issues[idx].updatedAt = Date.now();
       saveIssues();
       renderPlayerSlide();
@@ -6170,9 +8674,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var rid = delBtn.getAttribute('data-remark-id');
       if (!window.confirm(t('delRemarkConfirm'))) return;
       var rarr = state.issues[idx].remarks || [];
+      var removed = '';
       for (var k = 0; k < rarr.length; k++) {
-        if (rarr[k].id === rid) { rarr.splice(k, 1); break; }
+        if (rarr[k].id === rid) { removed = rarr[k].content || ''; rarr.splice(k, 1); break; }
       }
+      appendOp(state.issues[idx], 'remark-del', removed);
       state.issues[idx].updatedAt = Date.now();
       saveIssues();
       renderPlayerSlide();
@@ -6191,6 +8697,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('[data-action="edit-zh"]') : null;
     if (!btn) return;
+    if (!canEdit()) return; // 游客只读
     var id = btn.getAttribute('data-id');
     var idx = state.issues.findIndex(function (i) { return i.id === id; });
     if (idx === -1) return;
@@ -6474,6 +8981,23 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     openModal('modal-integrations');
     pdRefresh(true);
   });
+
+  /* ---------- 用户管理 / 操作日志 ---------- */
+  document.getElementById('btn-user-admin').addEventListener('click', function () {
+    closeSettingsMenuIfOpen();
+    openUserAdmin();
+  });
+  document.getElementById('btn-audit-log').addEventListener('click', function () {
+    closeSettingsMenuIfOpen();
+    openAuditLog();
+  });
+  function closeSettingsMenuIfOpen() {
+    var m = document.getElementById('settings-menu');
+    if (m) m.hidden = true;
+    var b = document.getElementById('btn-settings-menu');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+
   document.getElementById('btn-pd-connect').addEventListener('click', pdConnect);
   document.getElementById('btn-pd-refresh').addEventListener('click', function () { pdRefresh(false); });
 
@@ -6726,17 +9250,23 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.getElementById('btn-export').addEventListener('click', function () {
     var list = getFiltered();
     if (list.length === 0) { toast(t('noFiltered')); return; }
-    var cols = ['序号','工厂','类型','异常描述','等级','状态','发生时间','创建时间','更新时间','备注','Module','Category','ISD PIC','IE PIC','IE Requirement','FS Date','FS Status','DEV Date','DEV Status','FT Date','FT Status','Deadline'];
+    var cols = ['序号','工厂','类型','异常描述','等级','状态','发生时间','创建时间','更新时间','录入人','最后修改人','最后修改时间','备注','Module','Category','ISD PIC','IE PIC','IE Requirement','FS Date','FS Status','DEV Date','DEV Status','FT Date','FT Status','Deadline'];
     var rows = list.map(function (i, idx) {
       var st = getStatusById(i.status);
       var tp = i.typeId ? getTypeById(i.typeId) : null;
       var fu = i.followUp || {};
+      var lastMod = null;
+      (i.history || []).forEach(function (e) {
+        if (!e || !e.t || e.op === 'create') return;
+        if (!lastMod || e.t > lastMod.t) lastMod = e;
+      });
       var remarks = (i.remarks || []).map(function (r) { return '[' + formatTime(r.createdAt) + '] ' + r.content; }).join(' | ');
       return [
         idx + 1, i.customer, tp ? tp.name : '', descDisplay(i),
         t(i.level === 'low' ? 'levelLow' : i.level === 'medium' ? 'levelMedium' : 'levelHigh'),
         st ? st.name : '', formatTime(i.occurredAt), formatTime(i.createdAt),
-        i.updatedAt ? formatTime(i.updatedAt) : '', remarks,
+        i.updatedAt ? formatTime(i.updatedAt) : '',
+        creatorLabel(i), lastMod ? histActor(lastMod) : '', lastMod ? formatTime(lastMod.t) : '', remarks,
         fu.module || '', fu.category || '', fu.isdPic || '', fu.iePic || '', fu.ieRequirement || '',
         fu.fsDate || '', fu.fsStatus || '', fu.devDate || '', fu.devStatus || '', fu.ftDate || '', fu.ftStatus || '', fu.deadline || ''
       ];
@@ -7098,6 +9628,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     bindCrossTabSync();
     document.getElementById('logo-fap').src = LOGO_FAP;
     document.getElementById('logo-company').src = LOGO_COMPANY;
+    var beLogo = document.getElementById('be-logo');
+    if (beLogo) beLogo.src = LOGO_FAP;
+    var beLogout = document.getElementById('be-logout');
+    if (beLogout) beLogout.addEventListener('click', promptLogout);
     document.getElementById('stats-scope-toggle').checked = state.statsFollowFilter;
     // 回填筛选控件
     document.getElementById('f-customer').value = state.filters.customer || '';
@@ -7115,8 +9649,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     document.getElementById('f-status').value = state.filters.status || '';
     document.getElementById('f-ie-pic').value = state.filters.iePic || '';
     document.getElementById('f-isd-pic').value = state.filters.isdPic || '';
-    // 已配置 Supabase 时：先弹口令门禁，再拉远端数据；未配置则保持纯本地
-    cloudStart();
+    // 登录：有会话直接进，否则盖登录页
+    if (!checkSession()) {
+      showLoginMask();
+    } else {
+      cloud.pass = null;
+      cloudStart();
+      showBoardEntry();
+    }
   }
   // 回到顶部：滚动超过一屏时出现
   (function () {
