@@ -92,6 +92,17 @@ html[data-theme="dark"] {
   }
 }
 
+.reg-note {
+  font-size: 12px; line-height: 1.6; color: var(--text-2);
+  background: var(--form-tint); border: 1px solid var(--form-border);
+  border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;
+}
+.reg-back {
+  margin-top: 10px; text-align: center; font-size: 12px;
+  color: var(--text-2); cursor: pointer;
+}
+.reg-back:hover { color: var(--brand-blue); }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
@@ -2687,6 +2698,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       loginDaily: '每日签到',
       loginForgot: '忘记密码？',
       loginForgotTip: '请联系管理员 Shane Mo 重新修改密码',
+      loginRegister: '注册账号',
+      registerTitle: '注册新账号',
+      registerNote: '自助注册仅开放游客身份：可以查看全部记录，但不能修改、删除，也不会收到新异常提醒。需要编辑权限请联系管理员开通。',
+      registerName: '登录姓名', registerDept: '部门 / 部位', registerDeptPh: '例如 IE / QA',
+      registerPwdPh: '至少 6 位', registerPwd2: '确认密码',
+      registerSubmit: '完成注册', registerBack: '← 返回登录',
+      registerEmpty: '请填写登录姓名', registerWeak: '密码至少 6 位',
+      registerMismatch: '两次输入的密码不一致', registerNameTaken: '该姓名已被注册，请换一个',
+      registerFail: '注册失败，请检查网络后重试', registerOk: '注册成功：{n}，请用新密码登录',
       loginChangePwd: '修改密码',
       pwdChangeTitle: '修改登录密码',
       pwdOld: '旧密码',
@@ -2951,6 +2971,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       loginDaily: 'Daily check-in',
       loginForgot: 'Forgot password?',
       loginForgotTip: 'Contact administrator Shane Mo to reset your password',
+      loginRegister: 'Sign up',
+      registerTitle: 'Create account',
+      registerNote: 'Self sign-up only creates a guest account: you can view all records but cannot edit or delete, and will not receive new-issue alerts. Ask an administrator for edit access.',
+      registerName: 'Login name', registerDept: 'Department', registerDeptPh: 'e.g. IE / QA',
+      registerPwdPh: 'At least 6 characters', registerPwd2: 'Confirm password',
+      registerSubmit: 'Create account', registerBack: '← Back to sign in',
+      registerEmpty: 'Please enter a login name', registerWeak: 'Password must be at least 6 characters',
+      registerMismatch: 'Passwords do not match', registerNameTaken: 'That name is already taken',
+      registerFail: 'Sign-up failed, please retry', registerOk: 'Account created: {n}, please sign in with your new password',
       loginChangePwd: 'Change password',
       pwdChangeTitle: 'Change password',
       pwdOld: 'Current password',
@@ -3691,6 +3720,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
               '<span id="login-remember-txt">' + t('loginRemember') + '</span>' +
             '</span>' +
             '<span class="login-links">' +
+              '<span class="login-forgot" id="login-register">' + t('loginRegister') + '</span>' +
               '<span class="login-forgot" id="login-change-pwd">' + t('loginChangePwd') + '</span>' +
               '<span class="login-forgot" id="login-forgot">' + t('loginForgot') + '</span>' +
             '</span>' +
@@ -3747,6 +3777,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     mask.querySelector('#login-change-pwd').addEventListener('click', function () {
       openChangePwdDialog(mask.querySelector('#login-name').value.trim());
     });
+    mask.querySelector('#login-register').addEventListener('click', function () {
+      openRegisterDialog();
+    });
     mask.querySelector('#login-show-pwd').addEventListener('click', function () {
       pwdEl.type = pwdEl.type === 'password' ? 'text' : 'password';
       this.textContent = pwdEl.type === 'password' ? '👁' : '🙈';
@@ -3774,6 +3807,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     m.querySelector('#login-password').placeholder = t('loginPasswordPlaceholder');
     m.querySelector('#login-remember-txt').textContent = t('loginRemember');
     m.querySelector('#login-forgot').textContent = t('loginForgot');
+    m.querySelector('#login-register').textContent = t('loginRegister');
     m.querySelector('#login-change-pwd').textContent = t('loginChangePwd');
     m.querySelector('#login-submit').textContent = t('loginBtn');
     m.querySelector('#login-lang').textContent = lang === 'en' ? '中文' : 'EN';
@@ -3868,6 +3902,138 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function hideLoginMask() {
     var m = document.getElementById('login-mask');
     if (m) m.remove();
+  }
+
+  // 自助注册：只允许注册游客身份，身份由服务端函数强制写死，前端不传 role
+  function openRegisterDialog() {
+    if (document.getElementById('register-mask')) return;
+    var m = document.createElement('div');
+    m.id = 'register-mask';
+    m.className = 'login-mask';
+    m.innerHTML =
+      '<button type="button" class="login-lang" id="reg-lang">' + (lang === 'en' ? '中文' : 'EN') + '</button>' +
+      '<div class="login-card">' +
+        '<div class="login-panel">' +
+          '<div class="login-studs"><i></i><i></i><i></i></div>' +
+          '<div class="login-brand-row">' +
+            '<img class="login-logo" src="' + LOGO_FAP + '" alt="FLAP">' +
+            '<span class="login-level">GUEST</span>' +
+          '</div>' +
+          '<h1 class="login-title" id="reg-title">' + t('registerTitle') + '</h1>' +
+        '</div>' +
+        '<div class="login-body">' +
+          '<div class="reg-note" id="reg-note">' + t('registerNote') + '</div>' +
+          '<div class="login-field">' +
+            '<label id="reg-lbl-name">' + t('registerName') + '</label>' +
+            '<input type="text" id="reg-name" autocomplete="username" placeholder="' + t('loginNamePlaceholder') + '">' +
+          '</div>' +
+          '<div class="login-field">' +
+            '<label id="reg-lbl-dept">' + t('registerDept') + '</label>' +
+            '<input type="text" id="reg-dept" placeholder="' + t('registerDeptPh') + '">' +
+          '</div>' +
+          '<div class="login-field">' +
+            '<label id="reg-lbl-pwd">' + t('loginPassword') + '</label>' +
+            '<div class="login-pwd-wrap">' +
+              '<input type="password" id="reg-pwd" autocomplete="new-password" placeholder="' + t('registerPwdPh') + '">' +
+              '<span class="show" id="reg-show-pwd">👁</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="login-field">' +
+            '<label id="reg-lbl-pwd2">' + t('registerPwd2') + '</label>' +
+            '<div class="login-pwd-wrap">' +
+              '<input type="password" id="reg-pwd2" autocomplete="new-password">' +
+              '<span class="show" id="reg-show-pwd2">👁</span>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="login-btn" id="reg-submit">' + t('registerSubmit') + '</button>' +
+          '<div class="reg-back" id="reg-back">' + t('registerBack') + '</div>' +
+          '<div class="login-err" id="reg-err"></div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+
+    var errEl = m.querySelector('#reg-err');
+    var btn = m.querySelector('#reg-submit');
+    var submit = function () {
+      var name = m.querySelector('#reg-name').value.trim();
+      var dept = m.querySelector('#reg-dept').value.trim();
+      var pwd = m.querySelector('#reg-pwd').value;
+      var pwd2 = m.querySelector('#reg-pwd2').value;
+      errEl.textContent = '';
+      if (!name) { errEl.textContent = t('registerEmpty'); return; }
+      if (pwd.length < 6) { errEl.textContent = t('registerWeak'); return; }
+      if (pwd !== pwd2) { errEl.textContent = t('registerMismatch'); return; }
+      btn.disabled = true;
+      rpc('app_register_user', { p_name: name, p_dept: dept, p_password: pwd }).then(function (res) {
+        btn.disabled = false;
+        if (!res || res.ok !== true) {
+          var reason = (res && res.reason) || 'fail';
+          errEl.textContent = reason === 'name_taken' ? t('registerNameTaken')
+            : reason === 'weak_password' ? t('registerWeak')
+            : reason === 'empty_name' ? t('registerEmpty')
+            : t('registerFail');
+          return;
+        }
+        m.remove();
+        var lm = document.getElementById('login-mask');
+        if (lm) {
+          var li = lm.querySelector('#login-name');
+          var lp = lm.querySelector('#login-password');
+          if (li) li.value = name;
+          if (lp) { lp.value = ''; lp.focus(); }
+        }
+        toast(t('registerOk').replace('{n}', name));
+      }).catch(function () {
+        btn.disabled = false;
+        errEl.textContent = t('registerFail');
+      });
+    };
+    btn.addEventListener('click', submit);
+    ['#reg-name', '#reg-dept', '#reg-pwd', '#reg-pwd2'].forEach(function (sel) {
+      m.querySelector(sel).addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') submit();
+      });
+    });
+    m.querySelector('#reg-back').addEventListener('click', function () { m.remove(); });
+    // 注册弹层内的语言切换：与登录页共用同一套语言状态
+    m.querySelector('#reg-lang').addEventListener('click', function () {
+      lang = lang === 'en' ? 'zh' : 'en';
+      localStorage.setItem(KEYS.lang, lang);
+      applyI18n();
+      refreshLoginTexts();
+      refreshRegisterTexts();
+    });
+    // 密码显示 / 隐藏切换（与登录框一致）
+    [['#reg-show-pwd', '#reg-pwd'], ['#reg-show-pwd2', '#reg-pwd2']].forEach(function (pair) {
+      var btn = m.querySelector(pair[0]), input = m.querySelector(pair[1]);
+      btn.addEventListener('click', function () {
+        input.type = input.type === 'password' ? 'text' : 'password';
+        btn.textContent = input.type === 'password' ? '👁' : '🙈';
+      });
+    });
+    m.querySelector('#reg-name').focus();
+  }
+
+  // 注册弹层局部多语言刷新（不重建 DOM，保留已输入内容）
+  function refreshRegisterTexts() {
+    var m = document.getElementById('register-mask');
+    if (!m) return;
+    var setTxt = function (sel, v) { var el = m.querySelector(sel); if (el) el.textContent = v; };
+    setTxt('#reg-lang', lang === 'en' ? '中文' : 'EN');
+    setTxt('#reg-title', t('registerTitle'));
+    setTxt('#reg-note', t('registerNote'));
+    setTxt('#reg-lbl-name', t('registerName'));
+    setTxt('#reg-lbl-dept', t('registerDept'));
+    setTxt('#reg-lbl-pwd', t('loginPassword'));
+    setTxt('#reg-lbl-pwd2', t('registerPwd2'));
+    setTxt('#reg-submit', t('registerSubmit'));
+    setTxt('#reg-back', t('registerBack'));
+    var n = m.querySelector('#reg-name'), d = m.querySelector('#reg-dept'), p = m.querySelector('#reg-pwd');
+    if (n) n.placeholder = t('loginNamePlaceholder');
+    if (d) d.placeholder = t('registerDeptPh');
+    if (p) p.placeholder = t('registerPwdPh');
+    var err = m.querySelector('#reg-err');
+    if (err) err.textContent = '';
   }
 
   function doLogin() {
