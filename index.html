@@ -547,6 +547,16 @@ table.followup td.col-status-remark { vertical-align: top; }
 table.followup td.col-detail { white-space: pre-wrap; word-break: break-word; }
 table.followup td.col-no { text-align: center; color: var(--ind-text-2); }
 .fu-cell { outline: none; min-height: 16px; border-radius: 3px; line-height: 1.45; }
+/* 跟进表 PIC 列表下拉（可输入模糊搜索） */
+.fu-pic-menu {
+  position: fixed; z-index: 2600; background: var(--card);
+  border: 1px solid var(--border-2); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(10,36,70,.18);
+  max-height: 220px; overflow-y: auto; padding: 4px;
+}
+.fu-pic-opt { padding: 6px 10px; border-radius: 6px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.fu-pic-opt:hover, .fu-pic-opt.cur { background: rgba(10,77,140,.1); color: var(--brand-blue); }
+.fu-pic-empty { padding: 8px 10px; font-size: 12px; color: var(--text-3); }
 .fu-cell.fu-category-text {
   color: #fff !important; font-weight: 600;
   text-align: center; text-align-last: center;
@@ -2751,6 +2761,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       userEditRole: '改身份',
       userResetPwd: '改密码',
       userRename: '改名',
+      userEditDept: '改部门',
+      deptNew: '＋ 新增部门…',
+      deptPrompt: '输入新部门名称',
+      deptAdded: '部门已添加',
+      userDeptPrompt: '选择部门',
+      picNoMatch: '无匹配人员',
       userRenamePrompt: '修改用户名',
       userDelete: '删除',
       userDeleteConfirm: '确定删除用户「{0}」？删除后该账号无法登录，历史操作记录仍会保留。',
@@ -3028,6 +3044,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       userEditRole: 'Role',
       userResetPwd: 'Password',
       userRename: 'Rename',
+      userEditDept: 'Dept',
+      deptNew: '＋ New dept…',
+      deptPrompt: 'New department name',
+      deptAdded: 'Department added',
+      userDeptPrompt: 'Select department',
+      picNoMatch: 'No match',
       userRenamePrompt: 'Rename user',
       userDelete: 'Delete',
       userDeleteConfirm: 'Delete user "{0}"? They can no longer sign in; history records are kept.',
@@ -3324,6 +3346,65 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var d = userDir()[id];
     if (!d) return '';
     return d.name + (d.dept ? ' · ' + d.dept : '');
+  }
+
+  /* ---------- 部门字典：默认三个，管理员可自行追加 ---------- */
+  var DEPT_KEY = 'feedback-issues-depts';
+  var DEPT_DEFAULTS = ['IE', 'ISD', 'PDN'];
+  function extraDepts() {
+    try {
+      var v = JSON.parse(localStorage.getItem(DEPT_KEY) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function addDept(name) {
+    name = String(name || '').trim();
+    if (!name) return '';
+    var list = extraDepts();
+    var exists = DEPT_DEFAULTS.concat(list).some(function (d) {
+      return String(d).toLowerCase() === name.toLowerCase();
+    });
+    if (!exists) { list.push(name); localStorage.setItem(DEPT_KEY, JSON.stringify(list)); }
+    return name;
+  }
+  // 可用部门 = 默认三部门 + 管理员新增 + 现有用户里出现过的
+  function deptList() {
+    var map = {};
+    DEPT_DEFAULTS.concat(extraDepts()).forEach(function (d) {
+      var v = String(d || '').trim();
+      if (v) map[v.toUpperCase()] = v;
+    });
+    var dir = userDir();
+    Object.keys(dir).forEach(function (id) {
+      var d = String((dir[id] && dir[id].dept) || '').trim();
+      if (d) map[d.toUpperCase()] = d;
+    });
+    return Object.keys(map).sort().map(function (k) { return map[k]; });
+  }
+  function deptOptionsHtml(cur) {
+    var list = deptList();
+    var has = list.some(function (d) { return d === cur; });
+    return (cur && !has ? '<option value="' + escapeHtml(cur) + '" selected>' + escapeHtml(cur) + '</option>' : '') +
+      list.map(function (d) {
+        return '<option value="' + escapeHtml(d) + '"' + (d === cur ? ' selected' : '') + '>' + escapeHtml(d) + '</option>';
+      }).join('');
+  }
+  // 某部门下的人员姓名（用于跟进表 PIC 下拉）
+  function userNamesByDept(dept) {
+    var dir = userDir(), out = [];
+    Object.keys(dir).forEach(function (id) {
+      var x = dir[id] || {};
+      if (x.name && String(x.dept || '').toUpperCase() === String(dept || '').toUpperCase()) out.push(x.name);
+    });
+    return out.sort(function (a, b) { return a.localeCompare(b); });
+  }
+  // 拉一次完整用户目录，供 PIC 下拉与部门列表使用（RPC 对匿名开放，不含密码）
+  function loadUserDirectory() {
+    if (!CLOUD.on || !CLOUD.url) return;
+    rpc('app_list_users', {}).then(function (rows) {
+      if (!Array.isArray(rows)) return;
+      rows.forEach(function (u) { rememberUser(u); });
+    }).catch(function () { /* 忽略：拿不到目录时 PIC 仍可自由输入 */ });
   }
   // 读取日志条目的操作人：优先 byId 反查当前姓名，其次结构化字段，最后回退旧 by 字符串
   function histActor(e) {
@@ -3643,6 +3724,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   // 三档身份：visitor 游客 / follower 跟进人 / admin 管理员
   function currentRole() { return (state.user && state.user.role) || null; }
   function canEdit() { var r = currentRole(); return r === 'follower' || r === 'admin'; }
+  // 新建记录：三种身份都可以提交（游客只能新增，不能改已有记录）
+  function canCreate() { var r = currentRole(); return r === 'visitor' || r === 'follower' || r === 'admin'; }
   function isAdmin() { return currentRole() === 'admin'; }
   function hasCloud() { return !!SUPABASE_URL; }
 
@@ -4141,7 +4224,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         '<h3>' + t('userAdminTitle') + '</h3>' +
         '<div id="um-list"><div class="modal-hint">...</div></div>' +
         '<div class="um-add">' +
-          '<input id="um-new-dept" placeholder="' + t('userColDept') + '">' +
+          '<select id="um-new-dept" title="' + t('userColDept') + '">' +
+            deptOptionsHtml('') +
+            '<option value="__new__">' + t('deptNew') + '</option>' +
+          '</select>' +
           '<input id="um-new-name" placeholder="' + t('userColName') + '">' +
           '<input id="um-new-pwd" type="text" placeholder="' + t('userColPwd') + '">' +
           '<select id="um-new-role">' +
@@ -4155,9 +4241,22 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       '</div>';
     document.body.appendChild(mask);
     mask.querySelector('#um-close').addEventListener('click', function () { mask.remove(); });
+    // 部门下拉：选「新增部门」时提示输入，加入字典后自动选中
+    mask.querySelector('#um-new-dept').addEventListener('change', function () {
+      if (this.value !== '__new__') return;
+      var sel = this;
+      askInput(t('deptPrompt'), '', function (v) {
+        var d = addDept(v);
+        if (!d) { sel.value = ''; return; }
+        sel.innerHTML = deptOptionsHtml(d) + '<option value="__new__">' + t('deptNew') + '</option>';
+        sel.value = d;
+        toast(t('deptAdded'));
+      });
+    });
     mask.querySelector('#um-add-btn').addEventListener('click', function () {
       var nm = mask.querySelector('#um-new-name').value.trim();
-      var dp = mask.querySelector('#um-new-dept').value.trim();
+      var dpEl = mask.querySelector('#um-new-dept');
+      var dp = dpEl.value === '__new__' ? '' : dpEl.value.trim();
       var pw = mask.querySelector('#um-new-pwd').value;
       var rl = mask.querySelector('#um-new-role').value;
       if (!nm || !pw) { toast(t('loginRequired')); return; }
@@ -4165,7 +4264,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         if (res && res.ok) {
           toast(t('userAdded'));
           mask.querySelector('#um-new-name').value = '';
-          mask.querySelector('#um-new-dept').value = '';
+          mask.querySelector('#um-new-dept').value = deptList()[0] || '';
           mask.querySelector('#um-new-pwd').value = '';
           loadUserList();
         } else {
@@ -4179,8 +4278,23 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var pwdBtn = tgt && tgt.closest('[data-um-pwd]');
       var stBtn = tgt && tgt.closest('[data-um-status]');
       var nameBtn = tgt && tgt.closest('[data-um-name]');
+      var deptBtn = tgt && tgt.closest('[data-um-dept]');
       var delBtn = tgt && tgt.closest('[data-um-del]');
-      if (nameBtn) {
+      if (deptBtn) {
+        var dId = deptBtn.getAttribute('data-um-dept');
+        var dCur = deptBtn.getAttribute('data-cur') || '';
+        askSelect(t('userDeptPrompt'), deptList(), dCur, function (v) {
+          if (v === null || v === undefined) return;
+          rpc('app_update_user', { p_id: dId, p_dept: v, p_role: null, p_password: null }).then(function (res) {
+            if (res && res.ok) {
+              toast(t('userUpdated'));
+              var u = state.user;
+              if (u && u.id === dId) { u.dept = v; saveSession(u, true); renderRoleBadge(); }
+              loadUserList();
+            } else { toast(t('userNoPermission')); }
+          }).catch(function () { toast(t('loginNetErr')); });
+        });
+      } else if (nameBtn) {
         var nid = nameBtn.getAttribute('data-um-name');
         askInput(t('userRenamePrompt'), nameBtn.getAttribute('data-cur') || '', function (v) {
           rpc('app_update_user_name', { p_id: nid, p_name: v }).then(function (res) {
@@ -4251,6 +4365,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           '<span class="um-role">' + roleLabel(u.role) + '</span>' +
           '<span class="um-ops">' +
             '<button type="button" class="btn btn-sm" data-um-name="' + u.id + '" data-cur="' + escapeHtml(u.name) + '">' + t('userRename') + '</button>' +
+            '<button type="button" class="btn btn-sm" data-um-dept="' + u.id + '" data-cur="' + escapeHtml(u.dept || '') + '">' + t('userEditDept') + '</button>' +
             '<button type="button" class="btn btn-sm" data-um-role="' + u.id + '" data-cur="' + u.role + '">' + t('userEditRole') + '</button>' +
             '<button type="button" class="btn btn-sm" data-um-pwd="' + u.id + '">' + t('userResetPwd') + '</button>' +
             '<button type="button" class="btn btn-sm ' + (off ? '' : 'btn-danger') + '" data-um-status="' + u.id + '" data-next="' + (off ? 'active' : 'disabled') + '">' +
@@ -4383,6 +4498,34 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
 
   // 页内输入弹窗：替代原生 prompt（浏览器 / 内嵌预览可能静默拦截原生对话框）
+  function askSelect(title, options, current, onOk) {
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask show';
+    mask.innerHTML =
+      '<div class="modal" style="max-width:360px">' +
+        '<h3>' + escapeHtml(title) + '</h3>' +
+        '<select id="select-dialog-value" style="width:100%;padding:8px 10px;border:1px solid var(--border-2,#d7dde5);' +
+          'border-radius:6px;background:var(--input-bg,#fff);color:var(--text,#1f2a37);font-family:inherit">' +
+          options.map(function (o) {
+            return '<option value="' + escapeHtml(o) + '"' + (o === current ? ' selected' : '') + '>' + escapeHtml(o) + '</option>';
+          }).join('') +
+        '</select>' +
+        '<div class="modal-footer">' +
+          '<button type="button" class="btn" id="select-dialog-cancel">' + escapeHtml(t('cancel')) + '</button>' +
+          '<button type="button" class="btn btn-primary" id="select-dialog-ok">' + escapeHtml(t('ok')) + '</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+    var sel = mask.querySelector('#select-dialog-value');
+    function close() { mask.remove(); }
+    mask.querySelector('#select-dialog-ok').addEventListener('click', function () {
+      var v = sel.value;
+      close();
+      onOk(v);
+    });
+    mask.querySelector('#select-dialog-cancel').addEventListener('click', close);
+    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+  }
   function askInput(title, defaultValue, onOk) {
     var mask = document.createElement('div');
     mask.className = 'modal-mask show';
@@ -5256,6 +5399,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       return cloudPush();
     }).then(function () {
       cloudStartPoll();
+      loadUserDirectory();        // 拉一次用户目录：跟进表 PIC 下拉、部门列表都靠它
       cloud.notifyReady = true;   // 启动同步完成，之后新出现的记录才提醒
       if (currentRole() === 'admin' || currentRole() === 'follower') {
         refreshNotifyButton();
@@ -6093,8 +6237,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var byStatus = {};
     base.forEach(function (i) {
       if (counts[i.level] != null) counts[i.level]++;
-      // Req7: 未处理仅计数 Wait for Feedback
-      if (i.status === 'wait-feedback') counts.unresolved++;
+      // 未处理 = 记录还没有设置状态（正常应为 0）
+      if (!i.status) counts.unresolved++;
       byStatus[i.status] = (byStatus[i.status] || 0) + 1;
     });
 
@@ -6105,14 +6249,16 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         label: t(lv.key), value: counts[lv.id], color: '',
         jumpField: 'level', jumpValue: lv.id });
     });
-    // 未处理卡片（Req7）
+    // 未处理卡片：只统计“没有设置状态”的记录，正常情况下为 0
     var waitBadge = state.waitNewCount > 0
       ? '<span class="stat-badge-new">' + t('newItems').replace('{n}', state.waitNewCount) + '</span>' : '';
     cards.push({ key: 'unresolved', cls: '', label: t('totalUnresolved'), value: counts.unresolved, color: '',
-      badge: waitBadge, isUnresolved: true, jumpField: 'status', jumpValue: 'wait-feedback' });
+      badge: '', isUnresolved: true,
+      jumpField: counts.unresolved > 0 ? 'status' : '', jumpValue: counts.unresolved > 0 ? '' : '' });
     // 各状态
     sortedStatuses().forEach(function (s) {
       cards.push({ key: 'status-' + s.id, cls: '', label: statusName(s), value: byStatus[s.id] || 0, color: s.color,
+        badge: s.id === 'wait-feedback' ? waitBadge : '',   // “新增”角标跟着 Wait for feedback 卡片走
         jumpField: 'status', jumpValue: s.id });
     });
     // 自定义卡片
@@ -6602,8 +6748,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
   // 状态变更：若从 wait-feedback 改为其它，把该 ID 标为 seen（处理过的新增不再报）
   function onWaitStatusChanged(issueId, oldStatus, newStatus) {
-    // 游客身份不可改状态
-    if (!canEdit()) return;
+    // 游客只能改自己提交的记录
+    if (!canEditIssue(issueId)) return;
     if (oldStatus === 'wait-feedback' && newStatus !== 'wait-feedback') {
       var seenIds = load(KEYS.waitSeenIds, []);
       if (!Array.isArray(seenIds)) seenIds = [];
@@ -7315,32 +7461,24 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
 
   // 游客模式下：隐藏编辑入口（集中批量打 .only-lead 标记，避免改每个渲染函数）
+  // 游客可以修改自己提交的记录：按记录判断，而不是按角色一刀切
+  function isOwnIssue(id) {
+    if (!state.user || !id) return false;
+    var it = state.issues.find(function (x) { return x && x.id === id; });
+    return !!(it && it.createdById && it.createdById === state.user.id);
+  }
+  function canEditIssue(id) {
+    if (canEdit()) return true;
+    return currentRole() === 'visitor' && isOwnIssue(id);
+  }
+
   function applyRoleVisibilities() {
     var editableSelectors = [
-      // 卡片内操作按钮（动态渲染）
-      '[data-action="delete"]',
-      '[data-action="edit"]',
-      '[data-act="del"]',
+      // 卡片内操作按钮（动态渲染，按记录判断，见下方 ownerSelectors）
       // 批量删除入口
       '#btn-batch-delete',
       '#btn-delete-selected',
       '#btn-delete-filtered',
-      // 附件删除
-      '[data-attach-del]',
-      '[data-attach-delete]',
-      // 跟进表日历按钮 / 改期 / 改状态
-      '.fu-cal-btn',
-      '.fu-cal-open',
-      '.fu-date-dot',
-      '.fu-date-log',
-      '.status-select',
-      '.card-status-select',
-      '.followup .followup-edit-row',
-      // 播放器编辑入口（注意：不要隐藏 .pl-edit 本身，那是描述展示区）
-      '.pl-cal-btn',
-      '[data-action="edit-zh"]',
-      '[data-pl-attach]',
-      '[data-pl-strike]',
       // 导出 / 回收站 / 导入（跟进人及以上）
       '#btn-export',
       '#btn-trash-open',
@@ -7358,16 +7496,35 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       });
     });
 
-    // 渲染后按角色实时启用/禁用写控件：游客只读（可看不可改）
-    var editable = canEdit();
+    // 按记录判定的写入口：游客对自己提交的记录可编辑，别的一律隐藏
+    var ownerSelectors = [
+      '[data-action="edit"]', '[data-action="edit-zh"]', '[data-attach-del]', '[data-attach-delete]',
+      '[data-action="delete"]', '[data-act="del"]',
+      '.fu-cal-btn', '.fu-cal-open', '.fu-date-dot', '.fu-date-log',
+      '.status-select', '.card-status-select', '.followup .followup-edit-row',
+      '.pl-cal-btn', '[data-pl-attach]', '[data-pl-strike]'
+    ];
+    var holderId = function (el) {
+      var h = el.closest('[data-id]') || el.closest('[data-pid]') || el.closest('.player-slide');
+      if (!h) return '';
+      return h.getAttribute('data-id') || h.getAttribute('data-pid') || '';
+    };
+    ownerSelectors.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        el.classList.remove('only-lead');
+        el.style.display = canEditIssue(holderId(el)) ? '' : 'none';
+      });
+    });
+
+    // 写控件：逐条记录判定是否可编辑
     document.querySelectorAll('select[data-action="status"], select[data-pl-status], select[data-fu]').forEach(function (el) {
-      el.disabled = !editable;
+      el.disabled = !canEditIssue(holderId(el));
     });
     document.querySelectorAll('.fu-cell[data-fu], [data-pl-detail]').forEach(function (el) {
-      el.setAttribute('contenteditable', editable ? 'true' : 'false');
+      el.setAttribute('contenteditable', canEditIssue(holderId(el)) ? 'true' : 'false');
     });
     document.querySelectorAll('.remark-input, [data-action="add-remark"], [data-action="del-remark"], [data-action="pl-add-remark"]').forEach(function (el) {
-      el.style.display = editable ? '' : 'none';
+      el.style.display = canEditIssue(holderId(el)) ? '' : 'none';
     });
   }
 
@@ -7399,10 +7556,17 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch (e) {}
   }
   function beIssuesOf(b) {
-    if (b.id === ACTIVE_BOARD && state.issues) return state.issues;
-    var key = b.id === DEFAULT_BOARD_ID ? BASE_KEYS.issues : BASE_KEYS.issues + ':' + b.id;
-    try { return JSON.parse(localStorage.getItem(key) || '[]') || []; } catch (e) { return []; }
+    // 记录统一存在一个数组里（issues 不分表存储），只能按 boardId 过滤
+    var arr;
+    if (b.id === ACTIVE_BOARD && state.issues) arr = state.issues;
+    else {
+      try { arr = JSON.parse(localStorage.getItem(BASE_KEYS.issues) || '[]') || []; } catch (e) { arr = []; }
+    }
+    return arr.filter(function (i) {
+      return !!i && (i.boardId || DEFAULT_BOARD_ID) === b.id;
+    });
   }
+  // 待处理 = 只统计 Wait for feedback（等待客户/相关方反馈）
   function boardEntryStats() {
     var map = {};
     boardsList().forEach(function (b) {
@@ -7937,7 +8101,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   document.getElementById('issue-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!canEdit()) { toast(t('visitorReadonly')); return; }
+    if (!canCreate()) { toast(t('visitorReadonly')); return; }
     var customer = document.getElementById('customer').value.trim();
     var description = document.getElementById('description').value.trim();
     var typeId = document.getElementById('type').value;
@@ -8015,8 +8179,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (idx === -1) return;
     var issue = state.issues[idx];
     var action = btn.getAttribute('data-action');
-    // 游客只能查看：只放行展开备注与查看修改记录，其余编辑动作一律拦截
-    if (!canEdit() && action !== 'toggle-remarks' && action !== 'edit-log') return;
+    // 游客只能查看：放行展开备注/查看修改记录；对自己提交的记录放行编辑动作
+    if (!canEditIssue(id) && action !== 'toggle-remarks' && action !== 'edit-log') return;
 
     if (action === 'edit') {
       state.editingId = state.editingId === id ? null : id;
@@ -8076,10 +8240,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.getElementById('card-view').addEventListener('change', function (e) {
     var sel = e.target.closest ? e.target.closest('[data-action="status"]') : null;
     if (!sel) return;
-    // 游客不可改状态
-    if (!canEdit()) {
-      var c0 = sel.closest('.issue');
-      var i0 = c0 ? state.issues.findIndex(function (i) { return i.id === c0.getAttribute('data-id'); }) : -1;
+    var card0 = sel.closest('.issue');
+    if (!card0) return;
+    // 游客只能改自己提交的记录
+    if (!canEditIssue(card0.getAttribute('data-id'))) {
+      var i0 = state.issues.findIndex(function (i) { return i.id === card0.getAttribute('data-id'); });
       if (i0 !== -1) sel.value = state.issues[i0].status;
       toast(t('userNoPermission'));
       return;
@@ -8102,6 +8267,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   function saveEdit(card, idx) {
     var issue = state.issues[idx];
+    if (!issue) return;
+    if (!canEditIssue(issue.id)) { toast(t('userNoPermission')); return; }
     var customer = card.querySelector('[data-edit="customer"]').value.trim();
     var description = card.querySelector('[data-edit="description"]').value.trim();
     var typeRequired = state.types.length > 0;
@@ -8166,12 +8333,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.addEventListener('blur', function (e) {
     var cell = e.target.closest ? e.target.closest('.fu-cell[data-fu]') : null;
     if (!cell) return;
-    // 游客只读：禁止通过跟进表单元格写数据
-    if (!canEdit()) return;
     var tr = cell.closest('tr');
     var holder = tr || cell.closest('[data-pid]'); // 表格行 或 播放器幻灯片
     if (!holder) return;
     var id = (tr || holder).getAttribute(tr ? 'data-id' : 'data-pid');
+    // 游客只能改自己提交的记录
+    if (!canEditIssue(id)) return;
     var field = cell.getAttribute('data-fu');
     var idx = state.issues.findIndex(function (i) { return i.id === id; });
     if (idx === -1) return;
@@ -8251,6 +8418,73 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var cell = e.target.closest ? e.target.closest('.fu-cell[data-fu]') : null;
     if (cell) showFmtToolbar(cell);
   }, true);
+
+  /* =========================================================
+   * 跟进表 PIC 列表选择：按部门取人，支持输入字母模糊搜索
+   * ========================================================= */
+  var picMenuEl = null, picCell = null;
+  function picClose() {
+    if (picMenuEl) { picMenuEl.remove(); picMenuEl = null; }
+    if (picCell) { picCell.removeEventListener('input', picFill); picCell = null; }
+  }
+  function picNames(field) {
+    var dept = field === 'iePic' ? 'IE' : 'ISD';
+    var names = userNamesByDept(dept);
+    if (!names.length) {   // 该部门还没维护人员时退回全部用户，避免下拉空白
+      var dir = userDir();
+      names = Object.keys(dir).map(function (k) { return dir[k] && dir[k].name; }).filter(Boolean);
+      names.sort(function (a, b) { return a.localeCompare(b); });
+    }
+    return names;
+  }
+  function picFill() {
+    if (!picMenuEl || !picCell) return;
+    var q = String(picCell.textContent || '').trim().toLowerCase();
+    var list = picNames(picCell.getAttribute('data-fu')).filter(function (n) {
+      return !q || n.toLowerCase().indexOf(q) !== -1;
+    });
+    picMenuEl.innerHTML = list.length
+      ? list.map(function (n) {
+          return '<div class="fu-pic-opt" data-n="' + escapeHtml(n) + '">' + escapeHtml(n) + '</div>';
+        }).join('')
+      : '<div class="fu-pic-empty">' + t('picNoMatch') + '</div>';
+  }
+  function picOpen(cell) {
+    picClose();
+    picCell = cell;
+    picMenuEl = document.createElement('div');
+    picMenuEl.className = 'fu-pic-menu';
+    document.body.appendChild(picMenuEl);
+    var r = cell.getBoundingClientRect();
+    picMenuEl.style.left = Math.round(r.left) + 'px';
+    picMenuEl.style.top = Math.round(r.bottom + 4) + 'px';
+    picMenuEl.style.minWidth = Math.max(150, Math.round(r.width)) + 'px';
+    picFill();
+    cell.addEventListener('input', picFill);
+  }
+  document.addEventListener('focusin', function (e) {
+    var c = e.target.closest ? e.target.closest('.fu-cell[data-fu="iePic"], .fu-cell[data-fu="isdPic"]') : null;
+    if (!c) return;
+    if (c.getAttribute('contenteditable') !== 'true') return;   // 只读时不给下拉
+    if (picCell === c) return;
+    picOpen(c);
+  });
+  document.addEventListener('mousedown', function (e) {
+    if (!picMenuEl) return;
+    if (picMenuEl.contains(e.target)) {
+      var opt = e.target.closest('.fu-pic-opt');
+      if (opt && picCell) {
+        var cell = picCell;
+        cell.textContent = opt.getAttribute('data-n') || '';
+        picClose();
+        cell.blur();          // 触发失焦保存，走原有写库逻辑
+      }
+      e.preventDefault();
+      return;
+    }
+    if (e.target !== picCell) picClose();
+  }, true);
+  document.addEventListener('scroll', function () { if (picMenuEl) picClose(); }, true);
 
   /* =========================================================
    * 文本格式工具条（Req8）
@@ -8409,11 +8643,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.addEventListener('change', function (e) {
     var sel = e.target.closest ? e.target.closest('select[data-fu]') : null;
     if (!sel) return;
-    // 游客只读：状态下拉等写操作一律拦截
-    if (!canEdit()) {
-      var tr0 = sel.closest('tr');
-      var h0 = tr0 || sel.closest('[data-pid]');
-      var id0 = h0 ? h0.getAttribute(tr0 ? 'data-id' : 'data-pid') : null;
+    // 游客只能改自己提交的记录：不允许的一律回退原值
+    var tr0 = sel.closest('tr');
+    var h0 = tr0 || sel.closest('[data-pid]');
+    var id0 = h0 ? h0.getAttribute(tr0 ? 'data-id' : 'data-pid') : null;
+    if (!canEditIssue(id0)) {
       var i0 = state.issues.findIndex(function (i) { return i.id === id0; });
       if (i0 !== -1) sel.value = state.issues[i0].followUp[sel.getAttribute('data-fu')] || '';
       toast(t('userNoPermission'));
@@ -8768,8 +9002,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   playerMask.addEventListener('blur', function (e) {
     var d = e.target.closest ? e.target.closest('[data-pl-detail]') : null;
     if (!d) return;
-    if (!canEdit()) return; // 游客只读
     var slide = d.closest('.player-slide');
+    if (!canEditIssue(slide ? slide.getAttribute('data-pid') : '')) return; // 游客只能改自己提交的记录
     if (!slide) return;
     var id = slide.getAttribute('data-pid');
     var idx = state.issues.findIndex(function (x) { return x.id === id; });
@@ -8802,8 +9036,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var idx = state.issues.findIndex(function (x) { return x.id === id; });
     if (idx === -1) return;
     if (e.target.hasAttribute('data-pl-status')) {
-      // 游客不可改状态
-      if (!canEdit()) {
+      // 游客只能改自己提交的记录
+      if (!canEditIssue(state.issues[idx].id)) {
         e.target.value = state.issues[idx].status;
         toast(t('userNoPermission'));
         return;
@@ -8832,7 +9066,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (!strikeBtn) return;
     var slide = strikeBtn.closest('.player-slide');
     if (!slide) return;
-    if (!canEdit()) return; // 游客只读
+    if (!canEditIssue(slide.getAttribute('data-pid'))) return; // 游客只能改自己提交的记录
     var det = slide.querySelector('[data-pl-detail]');
     if (!det) return;
     det.focus();
@@ -8853,18 +9087,18 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   playerMask.addEventListener('click', function (e) {
     var addBtn = e.target.closest ? e.target.closest('[data-pl-attach]') : null;
     if (addBtn) {
-      if (!canEdit()) return; // 游客只读
-      var sl = addBtn.closest('.player-slide');
-      var inp = sl ? sl.querySelector('[data-pl-attach-input]') : null;
+      var slA = addBtn.closest('.player-slide');
+      if (!canEditIssue(slA ? slA.getAttribute('data-pid') : '')) return; // 游客只能改自己的
+      var inp = slA ? slA.querySelector('[data-pl-attach-input]') : null;
       if (inp) inp.click();
       return;
     }
     var delBtn = e.target.closest ? e.target.closest('[data-attach-del]') : null;
     if (delBtn) {
-      if (!canEdit()) return; // 游客只读
       var item = delBtn.closest('.attach-item');
       var slide = delBtn.closest('.player-slide');
       var card = delBtn.closest('[data-id]');
+      if (!canEditIssue(slide ? slide.getAttribute('data-pid') : (card ? card.getAttribute('data-id') : ''))) return;
       var holder = slide || card;
       if (!item || !holder) return;
       var id = slide ? slide.getAttribute('data-pid') : card.getAttribute('data-id');
@@ -8887,8 +9121,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   playerMask.addEventListener('change', function (e) {
     var inp = e.target.closest ? e.target.closest('[data-pl-attach-input]') : null;
     if (!inp || !inp.files || !inp.files.length) return;
-    if (!canEdit()) { inp.value = ''; return; } // 游客只读
     var slide = inp.closest('.player-slide');
+    if (!canEditIssue(slide ? slide.getAttribute('data-pid') : '')) { inp.value = ''; return; }
     var id = slide ? slide.getAttribute('data-pid') : null;
     if (!id) return;
     addAttachToIssue(id, inp.files, function (added, tooLarge) {
@@ -8990,7 +9224,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var id = slide.getAttribute('data-pid');
     var idx = state.issues.findIndex(function (x) { return x.id === id; });
     if (idx === -1) return;
-    if (!canEdit()) return; // 游客只读：禁止新增/删除备注
+    if (!canEditIssue(id)) return; // 游客只能改自己提交的记录
     if (e.target.closest('[data-action="pl-add-remark"]')) {
       var input = slide.querySelector('[data-action="remark-input"]');
       var content = input.value.trim();
@@ -9033,8 +9267,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('[data-action="edit-zh"]') : null;
     if (!btn) return;
-    if (!canEdit()) return; // 游客只读
     var id = btn.getAttribute('data-id');
+    if (!canEditIssue(id)) return; // 游客只能改自己提交的记录
     var idx = state.issues.findIndex(function (i) { return i.id === id; });
     if (idx === -1) return;
     var i = state.issues[idx];
