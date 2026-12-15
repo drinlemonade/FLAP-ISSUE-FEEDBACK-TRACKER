@@ -547,16 +547,16 @@ table.followup td.col-status-remark { vertical-align: top; }
 table.followup td.col-detail { white-space: pre-wrap; word-break: break-word; }
 table.followup td.col-no { text-align: center; color: var(--ind-text-2); }
 .fu-cell { outline: none; min-height: 16px; border-radius: 3px; line-height: 1.45; }
-/* 跟进表 PIC 列表下拉（可输入模糊搜索） */
-.fu-pic-menu {
+/* 列表下拉（可输入模糊搜索）：跟进表 PIC + 注册页部门共用同一套样式 */
+.fu-pic-menu, .pick-menu {
   position: fixed; z-index: 2600; background: var(--card);
   border: 1px solid var(--border-2); border-radius: 8px;
   box-shadow: 0 8px 24px rgba(10,36,70,.18);
   max-height: 220px; overflow-y: auto; padding: 4px;
 }
-.fu-pic-opt { padding: 6px 10px; border-radius: 6px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
-.fu-pic-opt:hover, .fu-pic-opt.cur { background: rgba(10,77,140,.1); color: var(--brand-blue); }
-.fu-pic-empty { padding: 8px 10px; font-size: 12px; color: var(--text-3); }
+.fu-pic-opt, .pick-opt { padding: 6px 10px; border-radius: 6px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.fu-pic-opt:hover, .fu-pic-opt.cur, .pick-opt:hover, .pick-opt.cur { background: rgba(10,77,140,.1); color: var(--brand-blue); }
+.fu-pic-empty, .pick-empty { padding: 8px 10px; font-size: 12px; color: var(--text-3); }
 .fu-cell.fu-category-text {
   color: #fff !important; font-weight: 600;
   text-align: center; text-align-last: center;
@@ -2765,6 +2765,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       deptNew: '＋ 新增部门…',
       deptPrompt: '输入新部门名称',
       deptAdded: '部门已添加',
+      deptLocalOnly: '已加到本机，云端未同步',
+      deptNoMatch: '无匹配部门',
+      registerDeptPick: '请从列表中选择部门',
       userDeptPrompt: '选择部门',
       picNoMatch: '无匹配人员',
       userRenamePrompt: '修改用户名',
@@ -3048,6 +3051,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       deptNew: '＋ New dept…',
       deptPrompt: 'New department name',
       deptAdded: 'Department added',
+      deptLocalOnly: 'Saved locally, cloud not synced',
+      deptNoMatch: 'No matching dept',
+      registerDeptPick: 'Pick a department from the list',
       userDeptPrompt: 'Select department',
       picNoMatch: 'No match',
       userRenamePrompt: 'Rename user',
@@ -3348,9 +3354,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     return d.name + (d.dept ? ' · ' + d.dept : '');
   }
 
-  /* ---------- 部门字典：默认三个，管理员可自行追加 ---------- */
+  /* ---------- 部门字典：云端为准，本机缓存兜底 ---------- */
   var DEPT_KEY = 'feedback-issues-depts';
   var DEPT_DEFAULTS = ['IE', 'ISD', 'PDN'];
+  var _deptCloud = [];   // 云端返回的部门（loadDepts 填充）
   function extraDepts() {
     try {
       var v = JSON.parse(localStorage.getItem(DEPT_KEY) || '[]');
@@ -3361,16 +3368,34 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     name = String(name || '').trim();
     if (!name) return '';
     var list = extraDepts();
-    var exists = DEPT_DEFAULTS.concat(list).some(function (d) {
+    var exists = DEPT_DEFAULTS.concat(_deptCloud, list).some(function (d) {
       return String(d).toLowerCase() === name.toLowerCase();
     });
     if (!exists) { list.push(name); localStorage.setItem(DEPT_KEY, JSON.stringify(list)); }
+    // 推一份到云端，别的电脑也能看到；云端失败时本机仍可用
+    if (cloud.on) {
+      rpc('app_add_dept', { p_name: name }).then(function (res) {
+        if (res && res.ok) {
+          var n = res.name || name;
+          if (_deptCloud.map(function (x) { return String(x).toUpperCase(); }).indexOf(n.toUpperCase()) === -1) _deptCloud.push(n);
+        } else {
+          toast(t('deptLocalOnly'));
+        }
+      }).catch(function () { toast(t('deptLocalOnly')); });
+    }
     return name;
   }
-  // 可用部门 = 默认三部门 + 管理员新增 + 现有用户里出现过的
+  // 拉云端部门字典；失败时静默（仍用默认三部门 + 本机新增 + 用户目录里的部门）
+  function loadDepts() {
+    if (!cloud.on) return Promise.resolve();
+    return rpc('app_list_depts', {}).then(function (rows) {
+      if (Array.isArray(rows)) _deptCloud = rows.map(function (x) { return String(x); });
+    }).catch(function () {});
+  }
+  // 可用部门 = 默认三部门 + 云端 + 管理员本机新增 + 现有用户里出现过的
   function deptList() {
     var map = {};
-    DEPT_DEFAULTS.concat(extraDepts()).forEach(function (d) {
+    DEPT_DEFAULTS.concat(_deptCloud, extraDepts()).forEach(function (d) {
       var v = String(d || '').trim();
       if (v) map[v.toUpperCase()] = v;
     });
@@ -3400,7 +3425,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
   // 拉一次完整用户目录，供 PIC 下拉与部门列表使用（RPC 对匿名开放，不含密码）
   function loadUserDirectory() {
-    if (!CLOUD.on || !CLOUD.url) return;
+    if (!cloud.on) return;
     rpc('app_list_users', {}).then(function (rows) {
       if (!Array.isArray(rows)) return;
       rows.forEach(function (u) { rememberUser(u); });
@@ -4048,6 +4073,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       '</div>';
     document.body.appendChild(m);
 
+    // 部门：列表选择 + 输入模糊搜索，数据源为云端部门表
+    var deptInput = m.querySelector('#reg-dept');
+    deptInput.addEventListener('focus', function () { pickOpen(deptInput); });
+    deptInput.addEventListener('click', function () { pickOpen(deptInput); });
+    loadDepts().then(function () {
+      if (pickInputEl === deptInput) { pickList = deptList(); pickRender(); }
+    });
+
     var errEl = m.querySelector('#reg-err');
     var btn = m.querySelector('#reg-submit');
     var submit = function () {
@@ -4057,6 +4090,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var pwd2 = m.querySelector('#reg-pwd2').value;
       errEl.textContent = '';
       if (!name) { errEl.textContent = t('registerEmpty'); return; }
+      // 部门只能取列表里的值（云端部门表），避免手输产生「ie / IE 」这类脏数据
+      if (dept) {
+        var hit = deptList().filter(function (d) { return d.toLowerCase() === dept.toLowerCase(); })[0];
+        if (!hit) { errEl.textContent = t('registerDeptPick'); return; }
+        dept = hit;
+      }
       if (pwd.length < 6) { errEl.textContent = t('registerWeak'); return; }
       if (pwd !== pwd2) { errEl.textContent = t('registerMismatch'); return; }
       btn.disabled = true;
@@ -4071,6 +4110,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           return;
         }
         m.remove();
+        pickClose();
         var lm = document.getElementById('login-mask');
         if (lm) {
           var li = lm.querySelector('#login-name');
@@ -4090,7 +4130,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         if (e.key === 'Enter') submit();
       });
     });
-    m.querySelector('#reg-back').addEventListener('click', function () { m.remove(); });
+    m.querySelector('#reg-back').addEventListener('click', function () { pickClose(); m.remove(); });
     // 注册弹层内的语言切换：与登录页共用同一套语言状态
     m.querySelector('#reg-lang').addEventListener('click', function () {
       lang = lang === 'en' ? 'zh' : 'en';
@@ -4252,6 +4292,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         sel.value = d;
         toast(t('deptAdded'));
       });
+    });
+    // 云端部门字典到了以后刷新下拉，避免网络慢时看不到别的电脑加的部门
+    loadDepts().then(function () {
+      var sel = mask.querySelector('#um-new-dept');
+      if (!sel || !document.body.contains(mask)) return;
+      var cur = sel.value === '__new__' ? '' : sel.value;
+      sel.innerHTML = deptOptionsHtml(cur) + '<option value="__new__">' + t('deptNew') + '</option>';
+      sel.value = cur;
     });
     mask.querySelector('#um-add-btn').addEventListener('click', function () {
       var nm = mask.querySelector('#um-new-name').value.trim();
@@ -5400,6 +5448,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }).then(function () {
       cloudStartPoll();
       loadUserDirectory();        // 拉一次用户目录：跟进表 PIC 下拉、部门列表都靠它
+      loadDepts();                // 拉云端部门字典（跨电脑共享）
       cloud.notifyReady = true;   // 启动同步完成，之后新出现的记录才提醒
       if (currentRole() === 'admin' || currentRole() === 'follower') {
         refreshNotifyButton();
@@ -8422,10 +8471,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   /* =========================================================
    * 跟进表 PIC 列表选择：按部门取人，支持输入字母模糊搜索
    * ========================================================= */
-  var picMenuEl = null, picCell = null;
+  var picMenuEl = null, picCell = null, picTyping = false;
   function picClose() {
     if (picMenuEl) { picMenuEl.remove(); picMenuEl = null; }
-    if (picCell) { picCell.removeEventListener('input', picFill); picCell = null; }
+    if (picCell) { picCell.removeEventListener('input', picInput); picCell = null; }
+    picTyping = false;
   }
   function picNames(field) {
     var dept = field === 'iePic' ? 'IE' : 'ISD';
@@ -8439,7 +8489,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
   function picFill() {
     if (!picMenuEl || !picCell) return;
-    var q = String(picCell.textContent || '').trim().toLowerCase();
+    // 刚展开时先列出全部人员；开始输入后才按输入内容过滤
+    var q = picTyping ? String(picCell.textContent || '').trim().toLowerCase() : '';
     var list = picNames(picCell.getAttribute('data-fu')).filter(function (n) {
       return !q || n.toLowerCase().indexOf(q) !== -1;
     });
@@ -8449,6 +8500,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         }).join('')
       : '<div class="fu-pic-empty">' + t('picNoMatch') + '</div>';
   }
+  function picInput() { picTyping = true; picFill(); }
   function picOpen(cell) {
     picClose();
     picCell = cell;
@@ -8459,8 +8511,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     picMenuEl.style.left = Math.round(r.left) + 'px';
     picMenuEl.style.top = Math.round(r.bottom + 4) + 'px';
     picMenuEl.style.minWidth = Math.max(150, Math.round(r.width)) + 'px';
+    picTyping = false;
     picFill();
-    cell.addEventListener('input', picFill);
+    cell.addEventListener('input', picInput);
   }
   document.addEventListener('focusin', function (e) {
     var c = e.target.closest ? e.target.closest('.fu-cell[data-fu="iePic"], .fu-cell[data-fu="isdPic"]') : null;
@@ -8468,6 +8521,16 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (c.getAttribute('contenteditable') !== 'true') return;   // 只读时不给下拉
     if (picCell === c) return;
     picOpen(c);
+    // 已有内容全选：直接输入即为替换，不会把旧姓名和新字母拼在一起
+    try {
+      var sel = window.getSelection();
+      if (sel && String(c.textContent || '').trim()) {
+        var r = document.createRange();
+        r.selectNodeContents(c);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+    } catch (err) {}
   });
   document.addEventListener('mousedown', function (e) {
     if (!picMenuEl) return;
@@ -8485,6 +8548,56 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (e.target !== picCell) picClose();
   }, true);
   document.addEventListener('scroll', function () { if (picMenuEl) picClose(); }, true);
+
+  /* =========================================================
+   * 通用可搜索下拉：给普通输入框挂候选列表（注册页部门用）
+   * 数据源：deptList()（默认三部门 + 云端部门表 + 本机新增）
+   * ========================================================= */
+  var pickMenuEl = null, pickInputEl = null, pickList = [];
+  function pickClose() {
+    if (pickMenuEl) { pickMenuEl.remove(); pickMenuEl = null; }
+    if (pickInputEl) { pickInputEl.removeEventListener('input', pickRender); pickInputEl = null; }
+    pickList = [];
+  }
+  function pickRender() {
+    if (!pickMenuEl || !pickInputEl) return;
+    var q = String(pickInputEl.value || '').trim().toLowerCase();
+    var list = pickList.filter(function (d) { return !q || String(d).toLowerCase().indexOf(q) !== -1; });
+    pickMenuEl.innerHTML = list.length
+      ? list.map(function (d) {
+          return '<div class="pick-opt" data-v="' + escapeHtml(d) + '">' + escapeHtml(d) + '</div>';
+        }).join('')
+      : '<div class="pick-empty">' + t('deptNoMatch') + '</div>';
+  }
+  function pickOpen(input) {
+    if (pickInputEl === input) return;
+    pickClose();
+    pickInputEl = input;
+    pickMenuEl = document.createElement('div');
+    pickMenuEl.className = 'pick-menu';
+    document.body.appendChild(pickMenuEl);
+    pickList = deptList();
+    var r = input.getBoundingClientRect();
+    pickMenuEl.style.left = Math.round(r.left) + 'px';
+    pickMenuEl.style.top = Math.round(r.bottom + 4) + 'px';
+    pickMenuEl.style.minWidth = Math.max(120, Math.round(r.width)) + 'px';
+    pickRender();
+    input.addEventListener('input', pickRender);
+  }
+  document.addEventListener('mousedown', function (e) {
+    if (!pickMenuEl) return;
+    if (pickMenuEl.contains(e.target)) {
+      var opt = e.target.closest('.pick-opt');
+      if (opt && pickInputEl) {
+        pickInputEl.value = opt.getAttribute('data-v') || '';
+        pickClose();
+      }
+      e.preventDefault();
+      return;
+    }
+    if (e.target !== pickInputEl) pickClose();
+  }, true);
+  document.addEventListener('scroll', function () { if (pickMenuEl) pickClose(); }, true);
 
   /* =========================================================
    * 文本格式工具条（Req8）
