@@ -5521,7 +5521,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   document.getElementById('btn-pull-all').addEventListener('click', cloudForcePull);
 
   /* ---------- 新异常提醒：探新（20s 轻请求）→ 按角色分流 → 多形态提醒 ---------- */
-  var CLOUD_PROBE_MS = 20000;
+  var CLOUD_PROBE_MS = 20000;              // 前台：20 秒探一次，延迟尽量小
+  var CLOUD_PROBE_HIDDEN_MS = 60000;       // 后台：60 秒探一次（贴浏览器后台定时器节流下限）
   var NOTIFIED_STORE = 'feedback-issues-notified';
   var alertCtx = null;
   var titleTimer = null;
@@ -5535,22 +5536,25 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       window.Notification.permission === 'default';
     b.hidden = !can;
   }
-  // 探新：每 20 秒只问“最新一条的时间”，没变就什么都不做
+  // 探新：前台每 20 秒、后台每 60 秒只问“最新一条的时间”，没变就什么都不做
+  // 后台不停表：切到别的标签或最小化时也要能发现新异常并提醒
+  function probeInterval() { return document.hidden ? CLOUD_PROBE_HIDDEN_MS : CLOUD_PROBE_MS; }
   function cloudStartProbe() {
     if (cloud.probeBound || !cloud.on) return;
     cloud.probeBound = true;
     var arm = function () {
       if (cloud.probeTimer) { clearTimeout(cloud.probeTimer); cloud.probeTimer = null; }
-      if (document.hidden) return;
-      cloud.probeTimer = setTimeout(function () { cloudProbeTick(); arm(); }, CLOUD_PROBE_MS);
+      cloud.probeTimer = setTimeout(function () { cloudProbeTick(); arm(); }, probeInterval());
     };
     arm();
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) { cloudProbeTick(); arm(); }
+      // 切回前台立刻补探一次并加快节奏；切到后台重排成慢节奏
+      if (!document.hidden) cloudProbeTick();
+      arm();
     });
   }
   function cloudProbeTick() {
-    if (!cloud.on || !cloud.booted || cloud.probing || document.hidden) return;
+    if (!cloud.on || !cloud.booted || cloud.probing) return;
     cloud.probing = true;
     cloudJson('/issues?select=updated_at&order=updated_at.desc&limit=1')
       .then(function (rows) {
@@ -6286,8 +6290,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var byStatus = {};
     base.forEach(function (i) {
       if (counts[i.level] != null) counts[i.level]++;
-      // 未处理 = 记录还没有设置状态（正常应为 0）
-      if (!i.status) counts.unresolved++;
+      // 未处理 = 创建后没有任何人动过（历史里只有 create 这一条）
+      if (isUntouchedIssue(i)) counts.unresolved++;
       byStatus[i.status] = (byStatus[i.status] || 0) + 1;
     });
 
@@ -6298,16 +6302,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         label: t(lv.key), value: counts[lv.id], color: '',
         jumpField: 'level', jumpValue: lv.id });
     });
-    // 未处理卡片：只统计“没有设置状态”的记录，正常情况下为 0
+    // 未处理卡片：创建后没人动过的记录；“+N 新增”角标挂在这张卡上
     var waitBadge = state.waitNewCount > 0
       ? '<span class="stat-badge-new">' + t('newItems').replace('{n}', state.waitNewCount) + '</span>' : '';
     cards.push({ key: 'unresolved', cls: '', label: t('totalUnresolved'), value: counts.unresolved, color: '',
-      badge: '', isUnresolved: true,
-      jumpField: counts.unresolved > 0 ? 'status' : '', jumpValue: counts.unresolved > 0 ? '' : '' });
+      badge: waitBadge, isUnresolved: true, jumpField: '', jumpValue: '' });
     // 各状态
     sortedStatuses().forEach(function (s) {
       cards.push({ key: 'status-' + s.id, cls: '', label: statusName(s), value: byStatus[s.id] || 0, color: s.color,
-        badge: s.id === 'wait-feedback' ? waitBadge : '',   // “新增”角标跟着 Wait for feedback 卡片走
+        badge: '',
         jumpField: 'status', jumpValue: s.id });
     });
     // 自定义卡片
@@ -6768,10 +6771,33 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }).join('');
   }
 
-  // Req7: 未处理（Wait for feedback）新增数据追踪 —— 基于 ID 集合检测真正的新增
+  // 未处理 = 异常刚提交，且除创建人之外没有别的用户动过
+  // 创建人自己补充字段/改状态仍算未处理；管理员或跟进者动过才算被处理
+  function isUntouchedIssue(it) {
+    var hs = (it && it.history) || [];
+    if (!hs.length) return false;
+    var creatorId = it.createdById || '';
+    var creatorName = String(it.createdByName || it.createdBy || '').split('·')[0].trim().toLowerCase();
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (!h) return false;
+      if (h.op === 'create') continue;
+      if (h.byId) {
+        // 有操作人 id：必须等于创建人 id，否则视为被他人处理
+        if (!creatorId || h.byId !== creatorId) return false;
+      } else {
+        // 老记录没有操作人 id：退回按姓名比对，比不出同一个人就按被处理算
+        var hn = String(h.byName || h.by || '').split('·')[0].trim().toLowerCase();
+        if (!hn || !creatorName || hn !== creatorName) return false;
+      }
+    }
+    return true;
+  }
+
+  // Req7: 未处理新增数据追踪 —— 基于 ID 集合检测真正的新增
   function updateWaitNewCount() {
     var currentWaitIds = boardIssues()
-      .filter(function (i) { return i.status === 'wait-feedback'; })
+      .filter(isUntouchedIssue)
       .map(function (i) { return i.id; });
     var seenIds = load(KEYS.waitSeenIds, null);
     if (seenIds === null || !Array.isArray(seenIds)) {
@@ -6788,9 +6814,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
   function dismissWaitBadge() {
     var currentWaitIds = boardIssues()
-      .filter(function (i) { return i.status === 'wait-feedback'; })
+      .filter(isUntouchedIssue)
       .map(function (i) { return i.id; });
-    // 把当前所有 wait-feedback 标为已 seen（新增的也算 seen 了）
+    // 把当前所有未处理标为已 seen（新增的也算 seen 了）
     safeSave(KEYS.waitSeenIds, currentWaitIds);
     state.waitNewCount = 0;
     renderStats();
