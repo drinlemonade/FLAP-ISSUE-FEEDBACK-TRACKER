@@ -2777,6 +2777,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       rtLive: '实时',
       rtOff: '实时断开',
       rtConnecting: '连接中',
+      rtErrSdk: '组件未加载',
+      rtErrChannel: '握手失败',
+      rtErrTimeout: '连接超时',
+      rtErrClosed: '连接已关闭',
       userRenamePrompt: '修改用户名',
       userDelete: '删除',
       userDeleteConfirm: '确定删除用户「{0}」？删除后该账号无法登录，历史操作记录仍会保留。',
@@ -3066,6 +3070,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       rtLive: 'Live',
       rtOff: 'Live off',
       rtConnecting: 'Connecting',
+      rtErrSdk: 'SDK not loaded',
+      rtErrChannel: 'Handshake failed',
+      rtErrTimeout: 'Timed out',
+      rtErrClosed: 'Closed',
       userRenamePrompt: 'Rename user',
       userDelete: 'Delete',
       userDeleteConfirm: 'Delete user "{0}"? They can no longer sign in; history records are kept.',
@@ -3719,7 +3727,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     rtStarted: false,      // Realtime 订阅是否已启动
     rtState: 'off',        // off / connecting / SUBSCRIBED / CHANNEL_ERROR 等
     rtChannel: null,
-    rtKickTimer: null      // 合并密集变更信号，避免连续拉取
+    rtKickTimer: null,     // 合并密集变更信号，避免连续拉取
+    rtError: ''            // 实时断开的原因，直接显示在状态条上
   };
 
   function cloudHeaders(extra) {
@@ -5332,8 +5341,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var rtEl = document.getElementById('sync-rt');
     if (rtEl) {
       rtEl.hidden = !cloud.rtStarted;
-      rtEl.textContent = cloud.rtState === 'SUBSCRIBED' ? t('rtLive')
-        : (cloud.rtState === 'connecting' ? t('rtConnecting') : t('rtOff'));
+      var rtTxt = cloud.rtState === 'SUBSCRIBED' ? t('rtLive')
+        : (cloud.rtState === 'connecting' ? t('rtConnecting') : t('rtOff') + rtErrSuffix());
+      rtEl.textContent = rtTxt;
+      rtEl.title = rtTxt;
       rtEl.classList.toggle('is-off', cloud.rtState !== 'SUBSCRIBED');
     }
     refreshNotifyButton();
@@ -5551,17 +5562,24 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
    * - 首次连上 / 断线重连都补一次增量；60 秒探新作为兜底
    * --------------------------------------------------------- */
   var RT_TOPIC = 'issues-live';
-  var RT_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  var RT_SDKS = [
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+    'https://unpkg.com/@supabase/supabase-js@2/+esm',
+    'https://esm.sh/@supabase/supabase-js@2'
+  ];
+  // 依次尝试多个 CDN，任一成功即可；全部失败就退回纯轮询
+  function loadRtSdk(idx) {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
+    if (idx >= RT_SDKS.length) return Promise.reject(new Error('SDK'));
+    return import(RT_SDKS[idx]).catch(function () { return loadRtSdk(idx + 1); });
+  }
 
   function cloudStartRealtime() {
     if (cloud.rtStarted || !cloud.on) return;
     cloud.rtStarted = true;
     cloud.rtState = 'connecting';
     renderSyncStatus();
-    var sdk = (window.supabase && window.supabase.createClient)
-      ? Promise.resolve(window.supabase)
-      : import(RT_SDK);
-    sdk.then(function (mod) {
+    loadRtSdk(0).then(function (mod) {
       if (!mod || !mod.createClient) throw new Error('sdk unavailable');
       var client = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: { persistSession: false, autoRefreshToken: false }
@@ -5573,15 +5591,28 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       ch.subscribe(function (status) {
         cloud.rtState = status;
         // 首次连上或断线重连：立刻补一次增量，补齐断开期间漏掉的变更
-        if (status === 'SUBSCRIBED') cloudPullDelta();
+        if (status === 'SUBSCRIBED') { cloud.rtError = ''; cloudPullDelta(); }
+        else { cloud.rtError = status || 'CLOSED'; }
         renderSyncStatus();
       });
       cloud.rtChannel = ch;
     }).catch(function (e) {
       console.warn('[realtime] unavailable', e);
       cloud.rtState = 'off';
+      cloud.rtError = 'SDK';
       renderSyncStatus();
     });
+  }
+
+  // 把断开原因翻成简短中文，直接挂在状态条徽标上，方便一眼定位
+  function rtErrSuffix() {
+    var e = cloud.rtError;
+    if (!e) return '';
+    if (e === 'SDK') return '·' + t('rtErrSdk');
+    if (e === 'CHANNEL_ERROR') return '·' + t('rtErrChannel');
+    if (e === 'TIMED_OUT') return '·' + t('rtErrTimeout');
+    if (e === 'CLOSED') return '·' + t('rtErrClosed');
+    return '·' + e;
   }
 
   // 收到变更信号：把 300ms 内的多次信号合并成一次增量拉取
