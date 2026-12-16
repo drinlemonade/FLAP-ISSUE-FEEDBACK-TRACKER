@@ -5729,6 +5729,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   var transCache = load(KEYS.translations, { 'zh|en': {}, 'en|zh': {} });
   if (!transCache['zh|en']) transCache['zh|en'] = {};
   if (!transCache['en|zh']) transCache['en|zh'] = {};
+  // 翻译失败只记时间戳，不再把原文当译文存死；过期后自动重试
+  var TRANS_FAIL_KEY = 'feedback-issues-trans-fail';
+  var TRANS_RETRY_MS = 30 * 60 * 1000;
+  var transFail = load(TRANS_FAIL_KEY, {});
+  if (!transFail || typeof transFail !== 'object') transFail = {};
   var pendingTrans = new Set();
   var inFlightTrans = new Set();
   var transTimer = null;
@@ -5747,7 +5752,16 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       if (!hasCJK(text)) return text;
     }
     var dir = lang === 'en' ? 'zh|en' : 'en|zh';
-    if (Object.prototype.hasOwnProperty.call(transCache[dir], text)) return transCache[dir][text];
+    var failAt = transFail[text] || 0;
+    if (Object.prototype.hasOwnProperty.call(transCache[dir], text)) {
+      var cached = transCache[dir][text];
+      // 旧版把失败结果当成译文存成了原文：失败记录过期后清掉缓存，允许重新翻译
+      if (cached !== text) return cached;
+      if (Date.now() - failAt <= TRANS_RETRY_MS) return cached;
+      delete transCache[dir][text];
+    }
+    // 失败冷却期内不再重复请求，避免整页反复刷新
+    if (Date.now() - failAt <= TRANS_RETRY_MS) return text;
     if (text.length <= 480 && pendingTrans.size < MAX_TRANS_PER_CYCLE) pendingTrans.add(text);
     scheduleTranslation();
     return text; // 首次显示原文，译文回来后整页重渲染
@@ -5768,6 +5782,39 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     transTimer = setTimeout(flushTranslations, 350);
   }
 
+  // 翻译源 1：Google 翻译端点（免密钥，支持 CORS）
+  function googleTranslate(src, from, to) {
+    var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from +
+              '&tl=' + (to === 'zh' ? 'zh-CN' : to) + '&dt=t&q=' + encodeURIComponent(src);
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('gtx ' + r.status);
+      return r.json();
+    }).then(function (arr) {
+      if (!arr || !arr[0] || !arr[0].length) throw new Error('gtx empty');
+      var out = '';
+      for (var i = 0; i < arr[0].length; i++) {
+        if (arr[0][i] && arr[0][i][0]) out += arr[0][i][0];
+      }
+      if (!out || out === src) throw new Error('gtx no result');
+      return out;
+    });
+  }
+  // 翻译源 2：MyMemory 兜底（免费额度按出口 IP 计，耗尽时会报错）
+  function myMemoryTranslate(src, from, to) {
+    var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(src) +
+              '&langpair=' + from + '|' + to;
+    return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+      var out = data && data.responseData && data.responseData.translatedText;
+      if (!out || /MYMEMORY (WARNING|ERROR)/i.test(out) || out === src) throw new Error('mymemory fail');
+      return out;
+    });
+  }
+  function translateText(src, from, to) {
+    return googleTranslate(src, from, to).catch(function () {
+      return myMemoryTranslate(src, from, to);
+    });
+  }
+
   function flushTranslations() {
     var dir = lang === 'en' ? 'zh|en' : 'en|zh';
     var pair = dir.split('|');
@@ -5781,29 +5828,24 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     jobs = jobs.slice(0, MAX_TRANS_PER_CYCLE);
     jobs.forEach(function (j) { inFlightTrans.add(j); });
 
-    var changed = false;
+    var succeeded = 0;
     var chain = Promise.resolve();
     jobs.forEach(function (src) {
       chain = chain.then(function () {
-        var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(src) +
-                  '&langpair=' + pair[0] + '|' + pair[1];
-        return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
-          var out = data && data.responseData && data.responseData.translatedText;
-          if (out && !/MYMEMORY (WARNING|ERROR)/i.test(out) && out !== src) {
-            transCache[dir][src] = out;
-          } else {
-            transCache[dir][src] = src; // 失败也缓存原文，避免反复请求
-          }
-          changed = true;
+        return translateText(src, pair[0], pair[1]).then(function (out) {
+          transCache[dir][src] = out;
+          delete transFail[src];
+          succeeded++;
         }).catch(function () {
-          transCache[dir][src] = src;
-          changed = true;
+          // 失败不写译文缓存，只记时间；冷却期过后会自动重试
+          transFail[src] = Date.now();
         });
       });
     });
     chain.then(function () {
       jobs.forEach(function (j) { inFlightTrans.delete(j); });
-      if (changed) {
+      try { localStorage.setItem(TRANS_FAIL_KEY, JSON.stringify(transFail)); } catch (e) {}
+      if (succeeded) {
         try { localStorage.setItem(KEYS.translations, JSON.stringify(transCache)); } catch (e) {}
         render();
       }
