@@ -1167,6 +1167,13 @@ body[data-role="visitor"] .guest-disabled { opacity: .5; pointer-events: none; }
 @media (max-width: 620px) { .um-add { grid-template-columns: 1fr 1fr; } }
 
 /* 操作日志 */
+.al-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 20px;
+  border-bottom: 1px solid var(--border); background: var(--card); flex: 0 0 auto; }
+.al-bar h3 { margin: 0; }
+.al-x { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--card-2);
+  color: var(--text-2); font-size: 20px; line-height: 1; cursor: pointer; padding: 0; flex: 0 0 auto; }
+.al-x:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+.al-list { overflow: auto; padding: 4px 20px 16px; flex: 1 1 auto; }
 .al-row { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
 .al-row:last-child { border-bottom: 0; }
 .al-row .al-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
@@ -4518,14 +4525,21 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
     var mask = document.createElement('div');
     mask.className = 'modal-mask show';
+    // 标题栏固定在顶部（含关闭按钮），下方日志单独滚动：不用拉到最底就能关
     mask.innerHTML =
-      '<div class="modal" style="max-width:680px">' +
-        '<h3>' + t('auditLogTitle') + '</h3>' +
-        html +
-        '<div class="modal-footer"><button type="button" class="btn" id="al-close">' + t('close') + '</button></div>' +
+      '<div class="modal al-modal" style="max-width:680px;padding:0;display:flex;flex-direction:column;overflow:hidden">' +
+        '<div class="al-bar">' +
+          '<h3>' + t('auditLogTitle') + '</h3>' +
+          '<button type="button" class="al-x" id="al-close" title="' + escapeHtml(t('close')) + '" aria-label="' + escapeHtml(t('close')) + '">×</button>' +
+        '</div>' +
+        '<div class="al-list">' + html + '</div>' +
       '</div>';
     document.body.appendChild(mask);
-    mask.querySelector('#al-close').addEventListener('click', function () { mask.remove(); });
+    var closeLog = function () { mask.remove(); document.removeEventListener('keydown', onKey); };
+    var onKey = function (e) { if (e.key === 'Escape') closeLog(); };
+    document.addEventListener('keydown', onKey);
+    mask.querySelector('#al-close').addEventListener('click', closeLog);
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeLog(); });
   }
 
   function showBoardSwitchToast(boardName, boardId) {
@@ -4838,7 +4852,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       // 服务端返回 false = 云端没有这条（比如被清过库），改为整行插入
       if (found === false) return cloudInsertIssue(i, nowIso).then(finish);
       return finish();
-    }, function (e) {
+    }).catch(function (e) {
       // 服务端还没部署 app_merge_issue 时退回整行覆盖，保证保存不丢数据
       console.warn('[cloud] merge rpc unavailable, fallback to full upsert', e);
       return cloudInsertIssue(i, nowIso).then(finish);
@@ -4858,7 +4872,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         body: JSON.stringify({ id: a.id, issue_id: i.id, name: a.name, mime: a.type || '',
                                size: a.size || 0, data_url: a.dataUrl })
       }).then(function (r) {
-        if (r && !r.ok) throw new Error('attach HTTP ' + r.status);
+        if (r && r.ok === false) throw new Error('attach HTTP ' + r.status);
         cloud.pushedAttach[a.id] = 1;
         attachUrlCache[a.id] = a.dataUrl;   // 本次打开页面期间仍然秒开
         delete a.dataUrl;                   // 关键：上传成功后不再长期占用浏览器空间
@@ -5272,8 +5286,6 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         if (!oldBase) merged = mergeIssuePair(local, remote);                       // 没有基线：沿用旧规则
         else if (beforeSlim === oldBase) merged = remote;                           // 本地没有待上传改动：直接用云端
         else merged = applyIssuePatch(remote, cloudIssuePatch(local, oldBase));     // 有：把我的改动叠上去
-        // 保留本机已缓存的附件二进制
-        (merged.attachments || []).forEach(function (a) { if (!a.dataUrl && keep[a.id]) a.dataUrl = keep[a.id]; });
         var mergedSlim = JSON.stringify(issueRowData(merged));
         // 基线始终记录「远端当前值」：本地还有未推送差异时，下一轮由 cloudPush 补推
         cloud.snap[r.id] = afterSlim;
@@ -6075,8 +6087,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function translateText(src, from, to) {
     if (gtxDown) return myMemoryTranslate(src, from, to);
     return googleTranslate(src, from, to).catch(function (e) {
-      // 只有“网络不通 / 超时”才判定 Google 不可用；返回空结果之类不算
-      if (e && (e.name === 'AbortError' || e instanceof TypeError)) gtxDown = true;
+      if (e && (e.name === 'AbortError' || e instanceof TypeError)) gtxDown = true;   // 只有网络不通/超时才判定不可用
       return myMemoryTranslate(src, from, to);
     });
   }
@@ -6412,7 +6423,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   function filterChipParts() {
     var f = state.filters, out = [];
-    if (f.customer) out.push(['customer', trContent(f.customer)]);
+    if (f.customer) out.push(['customer', f.customer]);
     if (f.type) { var tp = getTypeById(f.type); if (tp) out.push(['type', typeName(tp)]); }
     if (f.level) out.push(['level', t(f.level === 'low' ? 'levelLow' : f.level === 'medium' ? 'levelMedium' : 'levelHigh')]);
     if (f.status) { var st = getStatusById(f.status); if (st) out.push(['status', statusName(st)]); }
@@ -6614,7 +6625,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var waitBadge = state.waitNewCount > 0
       ? '<span class="stat-badge-new">' + t('newItems').replace('{n}', state.waitNewCount) + '</span>' : '';
     cards.push({ key: 'unresolved', cls: '', label: t('totalUnresolved'), value: counts.unresolved, color: '',
-      badge: waitBadge, isUnresolved: true, jumpField: '', jumpValue: '' });
+      badge: waitBadge, isUnresolved: true, jumpField: 'unresolved', jumpValue: '' });
     // 各状态
     sortedStatuses().forEach(function (s) {
       cards.push({ key: 'status-' + s.id, cls: '', label: statusName(s), value: byStatus[s.id] || 0, color: s.color,
@@ -6816,6 +6827,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         var field = card.getAttribute('data-jump-field');
         var value = card.getAttribute('data-jump-value');
         if (!field) return;
+        if (field === 'unresolved') { jumpToUntouched(false); return; }   // 未处理：清筛选 → 定位并高亮所有未处理记录
         var list = getFiltered();
         var matched = null;
         for (var k = 0; k < list.length; k++) {
@@ -7042,34 +7054,55 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       populateCardFieldSelect();
       document.getElementById('modal-add-card').classList.add('show');
     });
-    // 点击新增徽标 → 跳转到第一条新增数据（不消除 badge，仅状态修改后才减少）
+    // 点击新增徽标 → 跳转到新增数据（不消除 badge，仅状态修改后才减少）
     var badge = container.querySelector('.stat-badge-new');
     if (badge) badge.addEventListener('click', function (e) {
       e.stopPropagation();
-      var newIds = state.waitNewIds || [];
-      if (newIds.length === 0) return;
-      var target = state.issues.find(function (i) { return i.id === newIds[0]; });
-      if (!target) return;
-      // 切到跟进视图并定位
-      state.view = 'followup';
-      document.querySelectorAll('.view-tab').forEach(function (tab) {
-        tab.classList.toggle('active', tab.getAttribute('data-view') === 'followup');
-      });
-      render();
+      jumpToUntouched(true);
+      // 跟随切换到“跟进”模块（卡片本身的点击冒泡被拦截，这里手动触发）
       setTimeout(function () {
-        var row = document.querySelector('#followup-view tr[data-id="' + CSS.escape(target.id) + '"]');
-        if (row) {
-          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          row.classList.add('fu-highlight');
-          setTimeout(function () {
-            row.classList.remove('fu-highlight');
-            void row.offsetWidth;
-            row.classList.add('fu-highlight');
-            setTimeout(function () { row.classList.remove('fu-highlight'); }, 2800);
-          }, 400);
-        }
-      }, 80);
+        var fv = document.getElementById('followup-view');
+        if (fv && fv.hidden === false && window.__flapActivateFollowup) window.__flapActivateFollowup();
+      }, 0);
     });
+  }
+
+  // 定位“未处理”记录：清空所有筛选（避免被筛掉）→ 切到跟进视图 → 滚动到第一条并高亮全部
+  // newOnly=true 只定位“+N 新增”的记录；否则定位全部未处理，其中新增的排在最前
+  function jumpToUntouched(newOnly) {
+    var all = boardIssues().filter(isUntouchedIssue);
+    if (!all.length) return;
+    var newSet = {};
+    (state.waitNewIds || []).forEach(function (id) { newSet[id] = true; });
+    var targets = newOnly ? all.filter(function (i) { return newSet[i.id]; }) : all;
+    if (!targets.length) targets = all;
+    targets = targets.slice().sort(function (a, b) { return (newSet[b.id] ? 1 : 0) - (newSet[a.id] ? 1 : 0); });
+    state.filters = { customer:'', type:'', level:'', status:'', iePic:'', isdPic:'', from:'', to:'', keyword:'', hideResolved:false, remarkFrom:'', remarkTo:'' };
+    safeSave(KEYS.filters, state.filters);
+    state.view = 'followup';
+    document.querySelectorAll('.view-tab').forEach(function (tab) {
+      tab.classList.toggle('active', tab.getAttribute('data-view') === 'followup');
+    });
+    render();
+    var uiSync = [['f-customer','customer'],['f-type','type'],['f-level','level'],['f-status','status'],['f-ie-pic','iePic'],['f-isd-pic','isdPic']];
+    uiSync.forEach(function (p) { var el = document.getElementById(p[0]); if (el) el.value = state.filters[p[1]] || ''; });
+    var fkw = document.getElementById('f-keyword'); if (fkw) fkw.value = '';
+    var fr = document.getElementById('f-hide-resolved'); if (fr) fr.checked = false;
+    setTimeout(function () {
+      var rows = [];
+      targets.forEach(function (it) {
+        var row = document.querySelector('#followup-view tr[data-id="' + CSS.escape(it.id) + '"]');
+        if (row) rows.push(row);
+      });
+      if (!rows.length) return;
+      rows[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var flash = function () {
+        rows.forEach(function (r) { r.classList.remove('fu-highlight'); void r.offsetWidth; r.classList.add('fu-highlight'); });
+        setTimeout(function () { rows.forEach(function (r) { r.classList.remove('fu-highlight'); }); }, 2800);
+      };
+      flash();
+      setTimeout(flash, 1200);   // 滚动到位后再闪一次，确保看得见
+    }, 80);
   }
 
   function populateCardFieldSelect() {
@@ -7079,27 +7112,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }).join('');
   }
 
-  // 未处理 = 异常刚提交，且除创建人之外没有别的用户动过
-  // 创建人自己补充字段/改状态仍算未处理；管理员或跟进者动过才算被处理
+  // 未处理 = 当前状态为 Wait for feedback 的记录。
+  // 只看状态：不论是谁改的状态（含提交人自己），一离开 Wait for feedback 就不再计入。
   function isUntouchedIssue(it) {
-    var hs = (it && it.history) || [];
-    if (!hs.length) return false;
-    var creatorId = it.createdById || '';
-    var creatorName = String(it.createdByName || it.createdBy || '').split('·')[0].trim().toLowerCase();
-    for (var i = 0; i < hs.length; i++) {
-      var h = hs[i];
-      if (!h) return false;
-      if (h.op === 'create') continue;
-      if (h.byId) {
-        // 有操作人 id：必须等于创建人 id，否则视为被他人处理
-        if (!creatorId || h.byId !== creatorId) return false;
-      } else {
-        // 老记录没有操作人 id：退回按姓名比对，比不出同一个人就按被处理算
-        var hn = String(h.byName || h.by || '').split('·')[0].trim().toLowerCase();
-        if (!hn || !creatorName || hn !== creatorName) return false;
-      }
-    }
-    return true;
+    return !!it && it.status === 'wait-feedback';
   }
 
   // Req7: 未处理新增数据追踪 —— 基于 ID 集合检测真正的新增
@@ -7151,7 +7167,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     // 客户筛选
     var fc = document.getElementById('f-customer');
     fc.innerHTML = '<option value="">' + escapeHtml(t('all')) + '</option>' +
-      uniqueCustomers().map(function (c) { return '<option value="' + escapeHtml(c) + '">' + escapeHtml(trContent(c)) + '</option>'; }).join('');
+      uniqueCustomers().map(function (c) { return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>'; }).join('');
     fc.value = state.filters.customer || '';
 
     // 类型筛选 + 表单类型
@@ -7236,7 +7252,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           (state.selMode ? '<input type="checkbox" class="sel-checkbox" data-sel-id="' + escapeHtml(i.id) + '"' + (state.selSet[i.id] ? ' checked' : '') + '>' : '') +
           '<div class="issue-top">' +
             '<span class="seq">' + (idx + 1) + '</span>' +
-            '<span class="customer">' + escapeHtml(trContent(i.customer)) + '</span>' +
+            '<span class="customer">' + escapeHtml(i.customer || '') + '</span>' +
             '<span class="badge level-' + i.level + '">' + t(i.level === 'low' ? 'levelLow' : i.level === 'medium' ? 'levelMedium' : 'levelHigh') + '</span>' +
             (tp ? '<span class="badge" style="background:' + hexA(tp.color,0.15) + ';color:' + tp.color + ';border-color:' + hexA(tp.color,0.3) + '">' + escapeHtml(typeName(tp)) + '</span>' : '') +
             '<span class="badge" style="background:' + hexA(st.color,0.15) + ';color:' + st.color + ';border-color:' + hexA(st.color,0.35) + '">' + escapeHtml(statusName(st)) + '</span>' +
@@ -7440,7 +7456,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           '<div class="fu-desc-actions">' +
             '<span class="fu-zh-edit" data-action="edit-zh" data-id="' + escapeHtml(i.id) + '" title="' + escapeHtml(t('editZh')) + '">✎ ' + t('editZh') + '</span>' +
           '</div>' +
-          '<div style="font-size:10px;color:var(--ind-text-2);margin-top:2px">' + escapeHtml(trContent(i.customer)) + '</div></td>' +
+          '<div style="font-size:10px;color:var(--ind-text-2);margin-top:2px">' + escapeHtml(i.customer || '') + '</div></td>' +
         '<td class="col-status-remark"><span style="color:' + st.color + ';font-weight:600">' + escapeHtml(statusName(st)) + '</span>' +
           (i.remarks && i.remarks.length ? '<div class="fu-remarks">' + i.remarks.map(function (r) {
             var who = r.byName || r.by || '';
@@ -9202,13 +9218,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     'text-decoration-line':1, 'text-align':1, 'display':1, 'align-items':1, 'justify-content':1, 'min-height':1 };
   function sanitizeStyle(css) {
     if (!css) return '';
-    return String(css).split(';').map(function (d) {
+    var out = String(css).split(';').map(function (d) {
       var i = d.indexOf(':');
       if (i < 0) return '';
       var k = d.slice(0, i).trim().toLowerCase(), v = d.slice(i + 1).trim();
       if (!SAFE_CSS[k] || /[<>"'()\\]|url|expression|javascript/i.test(v) && !/^rgba?\([\d\s,.%]+\)$/i.test(v)) return '';
       return k + ':' + v;
-    }).filter(Boolean).join(';').replace(/(.)$/, '$1;');
+    }).filter(Boolean).join(';');
+    return out ? out + ';' : '';
   }
   // 两个视图统一取值，避免播放器与跟进表渲染分叉
   function fuCellHtml(fu, ff) {
@@ -9342,7 +9359,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }).join('');
   }
   // 把 File 读成 base64 附件对象
-  // 图片先压缩：长边 1600px、JPEG 质量 0.75，截图通常从 1~3MB 降到 200KB 左右
+  // 图片先压缩：长边 1600px、JPEG 质量 0.75
   function compressImage(file, maxSide, quality) {
     return new Promise(function (resolve) {
       if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return resolve(null);
@@ -9353,7 +9370,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         c.width = Math.max(1, Math.round(img.width * sc));
         c.height = Math.max(1, Math.round(img.height * sc));
         var ctx = c.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);   // PNG 透明底改白底
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
         ctx.drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
         resolve(c.toDataURL('image/jpeg', quality));
@@ -9366,8 +9383,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     return compressImage(file, 1600, 0.75).then(function (dataUrl) {
       if (!dataUrl) return readFileAttachRaw(file);
       var size = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
-      // 压缩后反而更大（小图标之类）就用原图
-      if (size >= file.size && file.size <= ATTACH_MAX) return readFileAttachRaw(file);
+      if (size >= file.size && file.size <= ATTACH_MAX) return readFileAttachRaw(file);   // 压缩后反而更大：用原图
       if (size > ATTACH_MAX) throw new Error('too large');
       var name = file.name.replace(/\.(png|webp|jpe?g)$/i, '') + '.jpg';
       return { id: uid(), name: name, type: 'image/jpeg', size: size, dataUrl: dataUrl, createdAt: Date.now() };
@@ -9441,7 +9457,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
             '<input class="pl-seq-input" data-pl-seq type="text" inputmode="numeric" value="' + (playerState.idx + 1) + '" aria-label="page">' +
             '<span class="pl-seq-total">/ ' + n + '</span>' +
           '</span>' +
-          '<span class="customer">' + escapeHtml(trContent(i.customer)) + '</span>' +
+          '<span class="customer">' + escapeHtml(i.customer || '') + '</span>' +
           '<span class="badge level-' + i.level + '">' + t(i.level === 'low' ? 'levelLow' : i.level === 'medium' ? 'levelMedium' : 'levelHigh') + '</span>' +
           (tp ? '<span class="badge" style="background:' + hexA(tp.color, 0.15) + ';color:' + tp.color + ';border-color:' + hexA(tp.color, 0.3) + '">' + escapeHtml(typeName(tp)) + '</span>' : '') +
           '<select class="pl-status" data-pl-status style="font-weight:700">' + sortedStatuses().map(function (s) {
@@ -10860,6 +10876,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     });
   }
 
+  window.__flapActivateFollowup = function () { activate('followup', true); };
   window.addEventListener('load', moveInd);
   window.addEventListener('resize', moveInd);
   setTimeout(moveInd, 80);
