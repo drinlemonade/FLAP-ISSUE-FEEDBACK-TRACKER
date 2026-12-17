@@ -156,7 +156,25 @@ body {
 .topbar .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .subtitle { color: var(--text-2); font-size: 13px; margin-bottom: 16px; }
 /* 同步状态条：只反映本地记录的同步时间，不产生额外网络请求 */
-.sync-bar { display: flex; align-items: center; gap: 8px; margin: -8px 0 14px; font-size: 12px; color: var(--text-3); }
+.sync-bar { position: relative; display: flex; align-items: center; gap: 8px; margin: -8px 0 14px; font-size: 12px; color: var(--text-3); }
+/* 同步详情悬浮卡：鼠标放到状态文字 / 实时徽标上显示，每秒刷新 */
+#sync-status-text, #sync-rt { cursor: help; }
+#sync-status-text:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; border-radius: 3px; }
+.sync-tip {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 400;
+  display: none; min-width: 240px; max-width: min(420px, 92vw);
+  padding: 8px 12px; border-radius: 8px;
+  background: var(--card); color: var(--text); border: 1px solid var(--border-2);
+  box-shadow: 0 8px 24px rgba(10, 36, 70, .18);
+  font-size: 12px; line-height: 1.75; white-space: normal;
+}
+.sync-tip.show { display: block; }
+.sync-tip .st-row { display: flex; gap: 10px; }
+.sync-tip .st-k { flex: 0 0 auto; min-width: 64px; color: var(--text-3); }
+.sync-tip .st-v { flex: 1 1 auto; font-variant-numeric: tabular-nums; word-break: break-word; }
+.sync-tip .st-v.warn { color: #d98b00; }
+.sync-tip .st-v.err { color: var(--danger); }
+.sync-tip .st-v.ok { color: var(--filter-btn); }
 .sync-bar[hidden] { display: none; }
 .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--filter-btn); flex: 0 0 auto; }
 .sync-bar.is-stale .sync-dot { background: #d98b00; }
@@ -2261,7 +2279,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   <p class="subtitle" data-i18n="subtitle">快速记录工厂反馈的系统异常，数据已保存在服务器云端，刷新不丢失。</p>
   <div class="sync-bar" id="sync-bar" hidden>
     <span class="sync-dot"></span>
-    <span id="sync-status-text"></span>
+    <span id="sync-status-text" tabindex="0" aria-describedby="sync-tip"></span>
+    <div class="sync-tip" id="sync-tip" role="tooltip"></div>
     <span class="sync-rt" id="sync-rt" hidden></span>
     <button class="btn btn-sm" id="btn-sync-now" data-i18n="syncNow">立即同步</button>
     <button class="btn btn-sm" id="btn-push-all" hidden data-i18n="syncPushAll">以本机为准上传</button>
@@ -2896,7 +2915,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       logDelete: '删除记录（移入回收站）', logRestore: '从回收站恢复记录',
       createdByLabel: '录入', lastModifiedBy: '最后修改', deletedBy: '删除人', lastCleared: '最近清空',
       syncJustNow: '刚刚已同步', syncMinutesAgo: '{n} 分钟前已同步', syncHoursAgo: '{n} 小时前已同步',
-      syncNever: '尚未同步', syncNow: '立即同步', syncBusy: '正在同步…', syncEditing: '编辑中 · 已加速',
+        syncTipLast: '上次同步', syncTipSec: '{n} 秒前', syncTipMin: '{n} 分 {s} 秒前', syncTipHour: '{n} 小时 {m} 分钟前',
+        syncTipDay: '{n} 天前', syncTipFreq: '刷新频率', syncTipEvery: '每 {n} 秒自动同步', syncTipEdit: '（编辑中，已加速）',
+        syncTipRtSlow: '（实时已连上，降为兜底）', syncTipPaused: '页面在后台，定时同步已暂停', syncTipProbe: '；后台每 60 秒检查新记录',
+        syncTipBusy: '正在同步…', syncTipOff: '未启动', syncTipPending: '待上传', syncTipPendingN: '{n} 项改动尚未上传',
+        syncTipPendingNone: '无，本机与云端一致', syncTipRt: '实时通知', syncTipErr: '最近错误', syncTipNow: '现在时间',
+        syncNever: '尚未同步', syncNow: '立即同步', syncBusy: '正在同步…', syncEditing: '编辑中 · 已加速',
       notifyEnable: '开启桌面提醒', notifyEnabled: '已开启桌面提醒', notifyDenied: '浏览器拒绝了通知权限',
       notifyOne: '新异常提醒', notifyMany: '{n} 条新异常', notifyGoto: '定位', notifyBy: '提交人',
       notifyOtherBoard: '该记录在其它表格中，请切换后查看',
@@ -3191,7 +3215,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       logDelete: 'Deleted record (moved to trash)', logRestore: 'Restored record from trash',
       createdByLabel: 'Created by', lastModifiedBy: 'Last modified by', deletedBy: 'Deleted by', lastCleared: 'Last cleared',
       syncJustNow: 'Synced just now', syncMinutesAgo: 'Synced {n} min ago', syncHoursAgo: 'Synced {n} h ago',
-      syncNever: 'Not synced yet', syncNow: 'Sync now', syncBusy: 'Syncing…', syncEditing: 'Editing · faster sync',
+        syncTipLast: 'Last sync', syncTipSec: '{n}s ago', syncTipMin: '{n}m {s}s ago', syncTipHour: '{n}h {m}m ago',
+        syncTipDay: '{n} day(s) ago', syncTipFreq: 'Refresh', syncTipEvery: 'Auto sync every {n}s', syncTipEdit: ' (editing, faster)',
+        syncTipRtSlow: ' (live connected, fallback only)', syncTipPaused: 'Tab in background, timed sync paused', syncTipProbe: '; checks for new records every 60s',
+        syncTipBusy: 'Syncing…', syncTipOff: 'Not started', syncTipPending: 'Pending', syncTipPendingN: '{n} change(s) not uploaded yet',
+        syncTipPendingNone: 'None, in sync with cloud', syncTipRt: 'Live alerts', syncTipErr: 'Last error', syncTipNow: 'Now',
+        syncNever: 'Not synced yet', syncNow: 'Sync now', syncBusy: 'Syncing…', syncEditing: 'Editing · faster sync',
       notifyEnable: 'Enable desktop alerts', notifyEnabled: 'Desktop alerts on', notifyDenied: 'Notification permission denied',
       notifyOne: 'New issue', notifyMany: '{n} new issues', notifyGoto: 'Go', notifyBy: 'by',
       notifyOtherBoard: 'That record is in another board',
@@ -5447,6 +5476,92 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (d < 3600000) return t('syncMinutesAgo').replace('{n}', Math.floor(d / 60000));
     return t('syncHoursAgo').replace('{n}', Math.floor(d / 3600000));
   }
+  /* ---------- 同步详情悬浮卡 ---------- */
+  // 精确到秒的“多久前”：59 秒内按秒，1 小时内按分+秒，1 天内按时+分，更久按天
+  function syncAgoPrecise(ts) {
+    var d = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (d < 60) return t('syncTipSec').replace('{n}', d);
+    if (d < 3600) return t('syncTipMin').replace('{n}', Math.floor(d / 60)).replace('{s}', d % 60);
+    if (d < 86400) return t('syncTipHour').replace('{n}', Math.floor(d / 3600)).replace('{m}', Math.floor(d % 3600 / 60));
+    return t('syncTipDay').replace('{n}', Math.floor(d / 86400));
+  }
+  function clockText(ts) {
+    var d = new Date(ts);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function syncTipRow(k, v, cls) {
+    return '<div class="st-row"><span class="st-k">' + escapeHtml(k) + '</span>' +
+      '<span class="st-v' + (cls ? ' ' + cls : '') + '">' + escapeHtml(v) + '</span></div>';
+  }
+  function renderSyncTip() {
+    var tip = document.getElementById('sync-tip');
+    if (!tip || !tip.classList.contains('show')) return;
+    var rows = '';
+    // 1. 上次同步：N 秒前（日期 时:分:秒）
+    if (cloud.lastSync) {
+      var stale = (Date.now() - cloud.lastSync) > 5 * 60000;
+      rows += syncTipRow(t('syncTipLast'), syncAgoPrecise(cloud.lastSync) + '（' + formatDate(cloud.lastSync) + ' ' + clockText(cloud.lastSync) + '）', stale ? 'warn' : 'ok');
+    } else {
+      rows += syncTipRow(t('syncTipLast'), t('syncNever'), 'warn');
+    }
+    // 2. 刷新频率
+    var freq;
+    if (syncBusy) freq = t('syncTipBusy');
+    else if (document.hidden) freq = t('syncTipPaused') + (cloud.probeBound ? t('syncTipProbe') : '');
+    else if (cloud.pollInterval) {
+      freq = t('syncTipEvery').replace('{n}', Math.round(cloud.pollInterval / 1000));
+      if (cloud.rtState === 'SUBSCRIBED') freq += t('syncTipRtSlow');
+      else if (isEditingNow()) freq += t('syncTipEdit');
+    } else freq = t('syncTipOff');
+    rows += syncTipRow(t('syncTipFreq'), freq);
+    // 3. 待上传
+    var pending = 0;
+    try { pending = cloudUnsyncedCount(); } catch (e) {}
+    rows += syncTipRow(t('syncTipPending'), pending ? t('syncTipPendingN').replace('{n}', pending) : t('syncTipPendingNone'), pending ? 'warn' : '');
+    // 4. 实时通知（完整原因，不截断）
+    if (cloud.rtStarted) {
+      var rt = cloud.rtState === 'SUBSCRIBED' ? t('rtLive')
+        : cloud.rtState === 'connecting' ? t('rtConnecting')
+        : t('rtOff') + (cloud.rtError ? '：' + cloud.rtError : '');
+      rows += syncTipRow(t('syncTipRt'), rt, cloud.rtState === 'SUBSCRIBED' ? 'ok' : 'warn');
+    }
+    // 5. 最近错误
+    if (cloud.lastError) rows += syncTipRow(t('syncTipErr'), cloud.lastError, 'err');
+    rows += syncTipRow(t('syncTipNow'), clockText(Date.now()));
+    tip.innerHTML = rows;
+  }
+  var syncTipTimer = null;
+  function showSyncTip(anchor) {
+    var tip = document.getElementById('sync-tip');
+    var bar = document.getElementById('sync-bar');
+    if (!tip || !bar || bar.hidden) return;
+    // 卡片对齐到被悬停的元素下方
+    var br = bar.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+    tip.style.left = Math.max(0, Math.round(ar.left - br.left)) + 'px';
+    tip.classList.add('show');
+    renderSyncTip();
+    if (!syncTipTimer) syncTipTimer = setInterval(renderSyncTip, 1000);   // 悬停期间每秒刷新“N 秒前”
+  }
+  function hideSyncTip() {
+    var tip = document.getElementById('sync-tip');
+    if (tip) tip.classList.remove('show');
+    if (syncTipTimer) { clearInterval(syncTipTimer); syncTipTimer = null; }
+  }
+  ['sync-status-text', 'sync-rt'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('mouseenter', function () { showSyncTip(el); });
+    el.addEventListener('mouseleave', hideSyncTip);
+    el.addEventListener('focus', function () { showSyncTip(el); });
+    el.addEventListener('blur', hideSyncTip);
+    // 触屏没有悬停：点一下切换显示
+    el.addEventListener('click', function () {
+      var tip = document.getElementById('sync-tip');
+      if (tip && tip.classList.contains('show')) hideSyncTip(); else showSyncTip(el);
+    });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideSyncTip(); });
+
   function renderSyncStatus() {
     var bar = document.getElementById('sync-bar');
     var txt = document.getElementById('sync-status-text');
@@ -5474,9 +5589,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       var rtTxt = cloud.rtState === 'SUBSCRIBED' ? t('rtLive')
         : (cloud.rtState === 'connecting' ? t('rtConnecting') : t('rtOff') + rtErrSuffix());
       rtEl.textContent = rtTxt;
-      rtEl.title = rtTxt;
+      rtEl.removeAttribute('title');
       rtEl.classList.toggle('is-off', cloud.rtState !== 'SUBSCRIBED');
     }
+    renderSyncTip();
     refreshNotifyButton();
   }
   // 记录一次同步失败，让状态条变红并把原因显示出来，避免再次“静默失败”
@@ -7059,7 +7175,6 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (badge) badge.addEventListener('click', function (e) {
       e.stopPropagation();
       jumpToUntouched(true);
-      // 跟随切换到“跟进”模块（卡片本身的点击冒泡被拦截，这里手动触发）
       setTimeout(function () {
         var fv = document.getElementById('followup-view');
         if (fv && fv.hidden === false && window.__flapActivateFollowup) window.__flapActivateFollowup();
@@ -7101,7 +7216,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         setTimeout(function () { rows.forEach(function (r) { r.classList.remove('fu-highlight'); }); }, 2800);
       };
       flash();
-      setTimeout(flash, 1200);   // 滚动到位后再闪一次，确保看得见
+      setTimeout(flash, 1200);
     }, 80);
   }
 
