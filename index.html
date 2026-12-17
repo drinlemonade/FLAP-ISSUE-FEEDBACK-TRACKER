@@ -199,7 +199,14 @@ body {
 .issue-alert .ia-text { min-width: 0; flex: 1 1 auto; }
 .issue-alert .ia-title { font-size: 13px; font-weight: 700; color: var(--text); }
 .issue-alert .ia-body { font-size: 12px; color: var(--text-2); margin-top: 2px; word-break: break-word; }
-.issue-alert .ia-close { cursor: pointer; color: var(--text-3); font-size: 16px; line-height: 1; flex: 0 0 auto; }
+.issue-alert .ia-close { cursor: pointer; color: var(--text-3); font-size: 18px; line-height: 1; flex: 0 0 auto;
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
+.issue-alert .ia-close:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 1px; }
+.issue-alert .ia-time { font-size: 11px; color: var(--text-3); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.issue-alert-box { max-height: calc(100vh - 36px); overflow-y: auto; }
+.issue-alert-all { align-self: flex-end; font-size: 12px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+  background: var(--card); color: var(--text-2); border: 1px solid var(--border-2); box-shadow: 0 4px 12px rgba(10,36,70,.12); }
+.issue-alert-all:hover { color: #fff; background: var(--danger); border-color: var(--danger); }
 .issue-alert .ia-close:hover { color: var(--danger); }
 .issue.just-new { box-shadow: 0 0 0 2px var(--brand-blue), 0 8px 22px rgba(10, 77, 140, .18); }
 
@@ -2915,14 +2922,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       logDelete: '删除记录（移入回收站）', logRestore: '从回收站恢复记录',
       createdByLabel: '录入', lastModifiedBy: '最后修改', deletedBy: '删除人', lastCleared: '最近清空',
       syncJustNow: '刚刚已同步', syncMinutesAgo: '{n} 分钟前已同步', syncHoursAgo: '{n} 小时前已同步',
-        syncTipLast: '上次同步', syncTipSec: '{n} 秒前', syncTipMin: '{n} 分 {s} 秒前', syncTipHour: '{n} 小时 {m} 分钟前',
-        syncTipDay: '{n} 天前', syncTipFreq: '刷新频率', syncTipEvery: '每 {n} 秒自动同步', syncTipEdit: '（编辑中，已加速）',
-        syncTipRtSlow: '（实时已连上，降为兜底）', syncTipPaused: '页面在后台，定时同步已暂停', syncTipProbe: '；后台每 60 秒检查新记录',
-        syncTipBusy: '正在同步…', syncTipOff: '未启动', syncTipPending: '待上传', syncTipPendingN: '{n} 项改动尚未上传',
-        syncTipPendingNone: '无，本机与云端一致', syncTipRt: '实时通知', syncTipErr: '最近错误', syncTipNow: '现在时间',
-        syncNever: '尚未同步', syncNow: '立即同步', syncBusy: '正在同步…', syncEditing: '编辑中 · 已加速',
+      syncTipLast: '上次同步', syncTipSec: '{n} 秒前', syncTipMin: '{n} 分 {s} 秒前', syncTipHour: '{n} 小时 {m} 分钟前',
+      syncTipDay: '{n} 天前', syncTipFreq: '刷新频率', syncTipEvery: '每 {n} 秒自动同步', syncTipEdit: '（编辑中，已加速）',
+      syncTipRtSlow: '（实时已连上，降为兜底）', syncTipPaused: '页面在后台，定时同步已暂停', syncTipProbe: '；后台每 60 秒检查新记录',
+      syncTipBusy: '正在同步…', syncTipOff: '未启动', syncTipPending: '待上传', syncTipPendingN: '{n} 项改动尚未上传',
+      syncTipPendingNone: '无，本机与云端一致', syncTipRt: '实时通知', syncTipErr: '最近错误', syncTipNow: '现在时间',
+      syncNever: '尚未同步', syncNow: '立即同步', syncBusy: '正在同步…', syncEditing: '编辑中 · 已加速',
       notifyEnable: '开启桌面提醒', notifyEnabled: '已开启桌面提醒', notifyDenied: '浏览器拒绝了通知权限',
       notifyOne: '新异常提醒', notifyMany: '{n} 条新异常', notifyGoto: '定位', notifyBy: '提交人',
+      notifyCloseAll: '全部关闭', notifyAt: '提醒时间',
       notifyOtherBoard: '该记录在其它表格中，请切换后查看',
       conflictTitle: '这条记录刚被别人改过',
       conflictBody: '以下字段这段时间内也被修改：{fields}。继续保存会覆盖对方的改动，建议先点「立即同步」看最新内容。',
@@ -3215,14 +3223,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       logDelete: 'Deleted record (moved to trash)', logRestore: 'Restored record from trash',
       createdByLabel: 'Created by', lastModifiedBy: 'Last modified by', deletedBy: 'Deleted by', lastCleared: 'Last cleared',
       syncJustNow: 'Synced just now', syncMinutesAgo: 'Synced {n} min ago', syncHoursAgo: 'Synced {n} h ago',
-        syncTipLast: 'Last sync', syncTipSec: '{n}s ago', syncTipMin: '{n}m {s}s ago', syncTipHour: '{n}h {m}m ago',
-        syncTipDay: '{n} day(s) ago', syncTipFreq: 'Refresh', syncTipEvery: 'Auto sync every {n}s', syncTipEdit: ' (editing, faster)',
-        syncTipRtSlow: ' (live connected, fallback only)', syncTipPaused: 'Tab in background, timed sync paused', syncTipProbe: '; checks for new records every 60s',
-        syncTipBusy: 'Syncing…', syncTipOff: 'Not started', syncTipPending: 'Pending', syncTipPendingN: '{n} change(s) not uploaded yet',
-        syncTipPendingNone: 'None, in sync with cloud', syncTipRt: 'Live alerts', syncTipErr: 'Last error', syncTipNow: 'Now',
-        syncNever: 'Not synced yet', syncNow: 'Sync now', syncBusy: 'Syncing…', syncEditing: 'Editing · faster sync',
+      syncTipLast: 'Last sync', syncTipSec: '{n}s ago', syncTipMin: '{n}m {s}s ago', syncTipHour: '{n}h {m}m ago',
+      syncTipDay: '{n} day(s) ago', syncTipFreq: 'Refresh', syncTipEvery: 'Auto sync every {n}s', syncTipEdit: ' (editing, faster)',
+      syncTipRtSlow: ' (live connected, fallback only)', syncTipPaused: 'Tab in background, timed sync paused', syncTipProbe: '; checks for new records every 60s',
+      syncTipBusy: 'Syncing…', syncTipOff: 'Not started', syncTipPending: 'Pending', syncTipPendingN: '{n} change(s) not uploaded yet',
+      syncTipPendingNone: 'None, in sync with cloud', syncTipRt: 'Live alerts', syncTipErr: 'Last error', syncTipNow: 'Now',
+      syncNever: 'Not synced yet', syncNow: 'Sync now', syncBusy: 'Syncing…', syncEditing: 'Editing · faster sync',
       notifyEnable: 'Enable desktop alerts', notifyEnabled: 'Desktop alerts on', notifyDenied: 'Notification permission denied',
       notifyOne: 'New issue', notifyMany: '{n} new issues', notifyGoto: 'Go', notifyBy: 'by',
+      notifyCloseAll: 'Close all', notifyAt: 'Alerted at',
       notifyOtherBoard: 'That record is in another board',
       conflictTitle: 'Someone else just changed this record',
       conflictBody: 'These fields were also changed meanwhile: {fields}. Saving now will overwrite their change. Consider clicking "Sync now" first.',
@@ -6003,7 +6012,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           .filter(function (x) { return !!x; }).join(' · ')
       : list.slice(0, 3).map(function (x) { return x.customer || ''; }).join('、');
     if (notifySupported() && window.Notification.permission === 'granted') {
-      try { new Notification(title, { body: detail, tag: 'issue-' + (it.id || '') }); } catch (e) {}
+      try {
+        // requireInteraction：系统通知保持显示，直到用户点击或关闭（Windows 默认约 5 秒消失）
+        var nt = new Notification(title, { body: detail, tag: 'issue-' + (it.id || ''), requireInteraction: true });
+        nt.onclick = function () { try { window.focus(); } catch (e) {} flashIssueCard(it.id); nt.close(); };
+      } catch (e) {}
     }
     playAlertSound(one ? 1 : 2);
     flashTitle(list.length);
@@ -6016,22 +6029,52 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }
     var card = document.createElement('div');
     card.className = 'issue-alert';
-    card.innerHTML = '<div class="ia-text"><div class="ia-title"></div><div class="ia-body"></div></div>' +
+    card.innerHTML = '<div class="ia-text"><div class="ia-title"></div><div class="ia-body"></div><div class="ia-time"></div></div>' +
       '<button type="button" class="btn btn-sm ia-go"></button>' +
-      '<span class="ia-close" role="button" tabindex="0">×</span>';
+      '<span class="ia-close" role="button" tabindex="0" aria-label="' + escapeHtml(t('close')) + '" title="' + escapeHtml(t('close')) + '">×</span>';
     card.querySelector('.ia-title').textContent = title;
     card.querySelector('.ia-body').textContent = detail;
+    // 弹窗不再自动消失，标上提醒时间，方便离开座位回来后知道是什么时候来的
+    card.querySelector('.ia-time').textContent = t('notifyAt') + ' ' + formatDate(Date.now()) + ' ' + clockText(Date.now());
     card.querySelector('.ia-go').textContent = t('notifyGoto');
     card.querySelector('.ia-go').addEventListener('click', function () {
       remove();
       flashIssueCard(it.id);
       if (!document.querySelector('.issue[data-id="' + it.id + '"]')) toast(t('notifyOtherBoard'));
     });
-    card.querySelector('.ia-close').addEventListener('click', function () { remove(); });
-    function remove() { if (card.parentNode) card.parentNode.removeChild(card); }
+    var closeBtn = card.querySelector('.ia-close');
+    closeBtn.addEventListener('click', function () { remove(); });
+    closeBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remove(); } });
+    function remove() { if (card.parentNode) card.parentNode.removeChild(card); refreshAlertCloseAll(); }
     box.appendChild(card);
-    setTimeout(remove, 20000);
+    // 不再定时关闭：一直保留，直到用户点“×”、“定位”或“全部关闭”
+    // 最多保留 8 张，超出时移走最早的，避免挡住页面
+    var cards = box.querySelectorAll('.issue-alert');
+    for (var ci = 0; ci < cards.length - 8; ci++) cards[ci].parentNode.removeChild(cards[ci]);
+    refreshAlertCloseAll();
     list.forEach(function (x, i) { setTimeout(function () { flashIssueCard(x.id); }, i * 120); });
+  }
+  // 两张及以上提醒时，在最上方显示“全部关闭”
+  function refreshAlertCloseAll() {
+    var box = document.getElementById('issue-alert-box');
+    if (!box) return;
+    var n = box.querySelectorAll('.issue-alert').length;
+    var all = box.querySelector('.issue-alert-all');
+    if (n >= 2) {
+      if (!all) {
+        all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'issue-alert-all';
+        all.addEventListener('click', function () {
+          box.querySelectorAll('.issue-alert').forEach(function (c) { c.parentNode.removeChild(c); });
+          refreshAlertCloseAll();
+        });
+        box.insertBefore(all, box.firstChild);
+      }
+      all.textContent = t('notifyCloseAll') + '（' + n + '）';
+    } else if (all) {
+      all.parentNode.removeChild(all);
+    }
   }
   // 提醒入口：过滤自己提交的、已提醒过的、以及跟进人不负责的
   function notifyNewIssues(ids) {
@@ -7175,6 +7218,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (badge) badge.addEventListener('click', function (e) {
       e.stopPropagation();
       jumpToUntouched(true);
+      // 跟随切换到“跟进”模块（卡片本身的点击冒泡被拦截，这里手动触发）
       setTimeout(function () {
         var fv = document.getElementById('followup-view');
         if (fv && fv.hidden === false && window.__flapActivateFollowup) window.__flapActivateFollowup();
@@ -7216,7 +7260,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         setTimeout(function () { rows.forEach(function (r) { r.classList.remove('fu-highlight'); }); }, 2800);
       };
       flash();
-      setTimeout(flash, 1200);
+      setTimeout(flash, 1200);   // 滚动到位后再闪一次，确保看得见
     }, 80);
   }
 
