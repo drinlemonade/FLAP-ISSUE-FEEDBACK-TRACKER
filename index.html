@@ -2858,16 +2858,18 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       colDesc: '描述', colType: '类型', colDeletedAt: '删除时间',
       addStatus: '+ 新增状态', addType: '+ 新增类型', close: '关闭',
       renameStatus: '重命名', isResolvedLike: '视为完成', translate: '翻译',
-      statusInUse: '有 {n} 条记录使用该状态，请先迁移到其他状态。',
+      statusInUse: '有 {0} 条记录使用该状态，请先迁移到其他状态。',
       fuStatusSettings: '跟进状态设置', addFuStatus: '+ 新增跟进状态',
       fuStatusHint: '用于跟进视图 IE Requirement / FS / DEV / FT / Deadline 的状态下拉，重命名会同步更新已有记录。',
       fuStatusInUse: '有 {0} 处跟进记录使用该状态，请先修改为其他状态。',
       fuStatusNameEmpty: '状态名称不能为空。',
       fuStatusNameExists: '该状态名称已存在。',
-      typeInUse: '有 {n} 条记录使用该类型，请先迁移到其他类型。',
+      typeInUse: '有 {0} 条记录使用该类型，请先迁移到其他类型。',
       defaultStatusKeep: '（默认状态不可删除）',
       statsLevel: '等级', statsStatus: '状态',
-      exported: '已导出 {n} 条记录',
+      exported: '已导出 {0} 条记录',
+      visitorReadonly: '当前身份没有提交权限',
+      sessionExpired: '登录已失效，请重新登录',
       saveError: '保存失败：本地存储可能已满',
       submitSuccess: '提交成功', submitFail: '提交失败，请检查后重试',
       ok: '确定',
@@ -3151,16 +3153,18 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       colDesc: 'Description', colType: 'Type', colDeletedAt: 'Deleted at',
       addStatus: '+ Add status', addType: '+ Add type', close: 'Close',
       renameStatus: 'Rename', isResolvedLike: 'Treat as done', translate: 'Translate',
-      statusInUse: '{n} record(s) use this status. Migrate them first.',
+      statusInUse: '{0} record(s) use this status. Migrate them first.',
       fuStatusSettings: 'FU Statuses', addFuStatus: '+ Add FU status',
       fuStatusHint: 'Status options for IE Requirement / FS / DEV / FT / Deadline dropdowns in the follow-up view. Renaming updates existing records.',
       fuStatusInUse: '{0} follow-up cell(s) use this status. Change them first.',
       fuStatusNameEmpty: 'Status name cannot be empty.',
       fuStatusNameExists: 'This status name already exists.',
-      typeInUse: '{n} record(s) use this type. Migrate them first.',
+      typeInUse: '{0} record(s) use this type. Migrate them first.',
       defaultStatusKeep: '(default status cannot be deleted)',
       statsLevel: 'Level', statsStatus: 'Status',
-      exported: 'Exported {n} record(s)',
+      exported: 'Exported {0} record(s)',
+      visitorReadonly: 'Your role cannot submit records',
+      sessionExpired: 'Session expired, please sign in again',
       saveError: 'Save failed: local storage may be full',
       submitSuccess: 'Submitted successfully', submitFail: 'Submit failed — please check and retry',
       ok: 'OK',
@@ -3789,18 +3793,55 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
 
   // 调用 Supabase 函数（RPC）
+  // 管理类函数必须带登录 token，由服务端确认是不是管理员
+  var ADMIN_RPC = ['app_add_user', 'app_update_user', 'app_update_user_name', 'app_set_user_status', 'app_delete_user'];
   function rpc(fn, body) {
+    body = body || {};
+    var isAdminCall = ADMIN_RPC.indexOf(fn) !== -1;
+    if (isAdminCall) body.p_token = (state.user && state.user.token) || null;
     return cloudJson('/rpc/' + fn, {
       method: 'POST',
-      body: JSON.stringify(body || {})
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      // 服务端说没权限：可能 token 过期或身份被改，复查一次
+      if (isAdminCall && res && res.reason === 'no_permission') setTimeout(verifySession, 300);
+      return res;
     });
+  }
+  // 用 token 向服务端确认真实身份；token 失效则退回登录页，身份变了则同步
+  function verifySession() {
+    if (!state.user || !hasCloud()) return;
+    if (!state.user.token) { forceRelogin(); return; }
+    rpc('app_session_role', { p_token: state.user.token }).then(function (role) {
+      if (!role) { forceRelogin(); return; }
+      if (role !== state.user.role) {
+        state.user.role = role;
+        state.role = role;
+        document.body.setAttribute('data-role', role);
+        if (localStorage.getItem(SESSION_KEY)) saveSession(state.user, true);
+        render();
+        renderRoleBadge();
+      }
+    }).catch(function () { /* 断网时不踢人，下次再查 */ });
+  }
+  function forceRelogin() {
+    clearSession();
+    hideBoardEntry();
+    state.user = null;
+    state.role = null;
+    document.body.removeAttribute('data-role');
+    var el = document.getElementById('role-badge'); if (el) el.remove();
+    toast(t('sessionExpired'));
+    showLoginMask();
   }
 
   function checkSession() {
     try {
       var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      // 旧版会话没有 token：必须重新登录一次才能拿到服务端发的 token
+      if (s && !s.token) { localStorage.removeItem(SESSION_KEY); return false; }
       if (s && s.name && s.role && s.expireAt && Date.now() < s.expireAt) {
-        state.user = { id: s.id, name: s.name, dept: s.dept, role: s.role };
+        state.user = { id: s.id, name: s.name, dept: s.dept, role: s.role, token: s.token };
         rememberUser(state.user);
         state.role = s.role;
         document.body.setAttribute('data-role', s.role);
@@ -3815,7 +3856,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (!remember) return;
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify({
-        id: u.id, name: u.name, dept: u.dept, role: u.role,
+        id: u.id, name: u.name, dept: u.dept, role: u.role, token: u.token,
         expireAt: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
       }));
     } catch (e) {}
@@ -4214,7 +4255,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     rpc('app_login', { p_name: name, p_password: pwd }).then(function (res) {
       btn.disabled = false;
       if (res && res.ok) {
-        state.user = { id: res.id, name: res.name, dept: res.dept, role: res.role };
+        state.user = { id: res.id, name: res.name, dept: res.dept, role: res.role, token: res.token };
         rememberUser(state.user);
         state.role = res.role;
         document.body.setAttribute('data-role', res.role);
@@ -4266,6 +4307,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   function promptLogout() {
     confirmDialog(t('roleLogout'), t('logoutConfirm'), t('ok'), function () {
+      // 通知服务端作废 token（失败也不影响本机退出）
+      if (state.user && state.user.token) rpc('app_logout', { p_token: state.user.token }).catch(function () {});
       hideBoardEntry();
       clearSession();
       state.user = null;
@@ -4665,15 +4708,67 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }, CLOUD_PUSH_DEBOUNCE_MS);
   }
   // 字段级合并：算出本次真正改动的顶层字段，只提交这些，避免整条覆盖别人的修改
+  // 新规则：followUp 按子字段、备注/附件按 id 增删、编辑日志只追加；本地删掉的字段传 null
+  function histKey(e) { return [e.t, e.op || '', e.byId || ''].join('|'); }
+  function diffList(mine, base) {
+    var b = {}, m = {}, add = [], del = [];
+    (base || []).forEach(function (x) { if (x && x.id) b[x.id] = JSON.stringify(x); });
+    (mine || []).forEach(function (x) {
+      if (!x || !x.id) return;
+      m[x.id] = 1;
+      if (b[x.id] !== JSON.stringify(x)) add.push(x);
+    });
+    Object.keys(b).forEach(function (id) { if (!m[id]) del.push(id); });
+    return { add: add, del: del };
+  }
   function cloudIssuePatch(i, baseJson) {
-    var mine = issueRowData(i);
-    var base = {};
+    var mine = issueRowData(i), base = {};
     try { base = JSON.parse(baseJson || '{}') || {}; } catch (e) { base = {}; }
-    var patch = {};
-    Object.keys(mine).forEach(function (k) {
-      if (JSON.stringify(mine[k]) !== JSON.stringify(base[k])) patch[k] = mine[k];
+    var patch = {}, keys = {};
+    Object.keys(mine).concat(Object.keys(base)).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var a = mine[k], b = base[k];
+      if (JSON.stringify(a) === JSON.stringify(b)) return;
+      if (a === undefined) { patch[k] = null; return; }
+      if (k === 'followUp') {
+        var fu = {}, fa = a || {}, fb = b || {}, has = false;
+        Object.keys(fa).concat(Object.keys(fb)).forEach(function (f) {
+          if (JSON.stringify(fa[f]) !== JSON.stringify(fb[f])) { fu[f] = fa[f] === undefined ? null : fa[f]; has = true; }
+        });
+        if (has) patch.followUp = fu;
+      } else if (k === 'remarks' || k === 'attachments') {
+        var d = diffList(a, b);
+        if (d.add.length || d.del.length) patch[k] = d;
+      } else if (k === 'history') {
+        var seen = {};
+        (b || []).forEach(function (e) { if (e) seen[histKey(e)] = 1; });
+        var adds = (a || []).filter(function (e) { return e && !seen[histKey(e)]; });
+        if (adds.length) patch.history = { add: adds };
+      } else {
+        patch[k] = a;
+      }
     });
     return patch;
+  }
+  // 本地按服务端同样的规则合并：把我还没上传的改动“叠”在云端最新版本上
+  function applyIssuePatch(remote, patch) {
+    var out = JSON.parse(JSON.stringify(remote));
+    Object.keys(patch).forEach(function (k) {
+      var v = patch[k];
+      if (k === 'followUp') {
+        out.followUp = out.followUp || {};
+        Object.keys(v).forEach(function (f) { if (v[f] === null) delete out.followUp[f]; else out.followUp[f] = v[f]; });
+      } else if (k === 'remarks' || k === 'attachments') {
+        var del = {}, add = {};
+        (v.del || []).forEach(function (id) { del[id] = 1; });
+        (v.add || []).forEach(function (x) { add[x.id] = 1; });
+        out[k] = (out[k] || []).filter(function (x) { return x && !del[x.id] && !add[x.id]; }).concat(v.add || []);
+      } else if (k === 'history') {
+        out.history = mergeHistory(out.history, v.add);
+      } else if (v === null) { delete out[k]; }
+      else { out[k] = v; }
+    });
+    return out;
   }
   // 冲突检测：只有“我改的字段也被别人改过”才算撞车；不同字段由服务端合并，无需打扰
   function cloudCheckConflict(id, patch, cb) {
@@ -4687,8 +4782,17 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         if (!row) return cb([]);
         var theirs = row.data || {};
         cb(keys.filter(function (k) {
+          // 备注 / 附件 / 编辑日志按 id 合并，不会互相覆盖，不算冲突
+          if (k === 'remarks' || k === 'attachments' || k === 'history') return false;
+          if (k === 'followUp') {
+            var tf = theirs.followUp || {}, bf = base.followUp || {}, pf = patch.followUp || {};
+            return Object.keys(pf).some(function (f) {
+              var tv = JSON.stringify(tf[f]);
+              return tv !== JSON.stringify(bf[f]) && tv !== JSON.stringify(pf[f] === null ? undefined : pf[f]);
+            });
+          }
           var theirV = JSON.stringify(theirs[k]);
-          return theirV !== JSON.stringify(base[k]) && theirV !== JSON.stringify(patch[k]);
+          return theirV !== JSON.stringify(base[k]) && theirV !== JSON.stringify(patch[k] === null ? undefined : patch[k]);
         }));
       })
       .catch(function () { cb([]); });   // 查不到就当无冲突，绝不阻断保存
@@ -4726,12 +4830,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     // 已有记录 → 只把改动字段合并进去（服务端 data = data || patch）
     return cloudFetch('/rpc/app_merge_issue', {
       method: 'POST',
-      headers: { 'Prefer': 'return=minimal' },
       body: JSON.stringify({ p_id: i.id, p_patch: patch, p_updated: nowIso })
     }).then(function (r) {
       if (!r.ok) throw new Error('merge rpc ' + r.status);
+      return r.json().catch(function () { return true; });
+    }).then(function (found) {
+      // 服务端返回 false = 云端没有这条（比如被清过库），改为整行插入
+      if (found === false) return cloudInsertIssue(i, nowIso).then(finish);
       return finish();
-    }).catch(function (e) {
+    }, function (e) {
       // 服务端还没部署 app_merge_issue 时退回整行覆盖，保证保存不丢数据
       console.warn('[cloud] merge rpc unavailable, fallback to full upsert', e);
       return cloudInsertIssue(i, nowIso).then(finish);
@@ -4742,6 +4849,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var list = i.attachments || [];
     var ids = list.map(function (a) { return a.id; });
     var ops = [];
+    var stripped = false;
     list.forEach(function (a) {
       if (cloud.pushedAttach[a.id] || !a.dataUrl) return;
       ops.push(cloudFetch('/attachments?on_conflict=id', {
@@ -4749,16 +4857,20 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ id: a.id, issue_id: i.id, name: a.name, mime: a.type || '',
                                size: a.size || 0, data_url: a.dataUrl })
-      }).then(function () {
+      }).then(function (r) {
+        if (r && !r.ok) throw new Error('attach HTTP ' + r.status);
         cloud.pushedAttach[a.id] = 1;
+        attachUrlCache[a.id] = a.dataUrl;   // 本次打开页面期间仍然秒开
+        delete a.dataUrl;                   // 关键：上传成功后不再长期占用浏览器空间
+        stripped = true;
         try { localStorage.setItem(CLOUD_ATTACH_IDS, JSON.stringify(cloud.pushedAttach)); } catch (e) {}
-      }));
+      }).catch(function (e) { console.warn('[cloud] attach upload failed', e); }));
     });
     var del = '/attachments?issue_id=eq.' + encodeURIComponent(i.id) +
       (ids.length ? '&id=not.in.(' + ids.map(encodeURIComponent).join(',') + ')' : '');
     ops.push(cloudFetch(del, { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
       .then(function () {}, function () {}));
-    return Promise.all(ops);
+    return Promise.all(ops).then(function () { if (stripped) writeIssuesToStorage(); });
   }
   // 明确的删除意图：入队 + 本地移除；云端只按队列软删除，绝不靠「本地缺失」推断删除
   function cloudQueueDelete(ids) {
@@ -5155,7 +5267,13 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         // 按 updatedAt 取新，status 单独按 statusUpdatedAt 裁决：旧副本不能再把新状态覆盖回去
         var beforeSlim = JSON.stringify(issueRowData(local));
         var afterSlim = JSON.stringify(issueRowData(remote));
-        var merged = mergeIssuePair(local, remote);
+        var oldBase = cloud.snap[r.id];
+        var merged;
+        if (!oldBase) merged = mergeIssuePair(local, remote);                       // 没有基线：沿用旧规则
+        else if (beforeSlim === oldBase) merged = remote;                           // 本地没有待上传改动：直接用云端
+        else merged = applyIssuePatch(remote, cloudIssuePatch(local, oldBase));     // 有：把我的改动叠上去
+        // 保留本机已缓存的附件二进制
+        (merged.attachments || []).forEach(function (a) { if (!a.dataUrl && keep[a.id]) a.dataUrl = keep[a.id]; });
         var mergedSlim = JSON.stringify(issueRowData(merged));
         // 基线始终记录「远端当前值」：本地还有未推送差异时，下一轮由 cloudPush 补推
         cloud.snap[r.id] = afterSlim;
@@ -5289,7 +5407,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     document.getElementById('f-ie-pic').value = state.filters.iePic || '';
     document.getElementById('f-isd-pic').value = state.filters.isdPic || '';
   }
-  var CLOUD_FULL_PULL_TTL_MS = 24 * 3600 * 1000;  // 本地缓存与同步时间都在这个窗口内 → 启动只补增量
+  var CLOUD_FULL_PULL_TTL_MS = 7 * 24 * 3600 * 1000;  // 本地缓存与同步时间都在这个窗口内 → 启动只补增量
   var syncBusy = false;
 
   function cloudMarkSync() {
@@ -5514,6 +5632,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var isActive = function () { return (Date.now() - cloud.lastActiveAt) < CLOUD_ACTIVE_WINDOW_MS; };
     // 当前应使用的档位：编辑中 > 活跃 > 空闲
     var desired = function () {
+      // 实时通知已连上：别人改动会主动推过来，定时同步降到 60 秒兜底
+      if (cloud.rtState === 'SUBSCRIBED') return CLOUD_POLL_IDLE_MS;
       if (isEditingNow()) return CLOUD_POLL_EDIT_MS;
       return isActive() ? CLOUD_POLL_ACTIVE_MS : CLOUD_POLL_IDLE_MS;
     };
@@ -5568,10 +5688,25 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     'https://esm.sh/@supabase/supabase-js@2'
   ];
   // 依次尝试多个 CDN，任一成功即可；全部失败就退回纯轮询
+  // 本地 SDK：把 supabase.js（UMD 版）放到网站的 vendor/ 目录，公司防火墙拦 CDN 时也能用
+  var RT_LOCAL_SDK = 'vendor/supabase.js';
+  function loadLocalRtSdk() {
+    return new Promise(function (resolve, reject) {
+      if (window.supabase && window.supabase.createClient) return resolve(window.supabase);
+      if (location.protocol === 'file:') return reject(new Error('file'));
+      var sc = document.createElement('script');
+      sc.src = RT_LOCAL_SDK;
+      sc.onload = function () { window.supabase && window.supabase.createClient ? resolve(window.supabase) : reject(new Error('umd')); };
+      sc.onerror = function () { reject(new Error('local sdk')); };
+      document.head.appendChild(sc);
+    });
+  }
   function loadRtSdk(idx) {
     if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
+    if (idx === 0) return loadLocalRtSdk().catch(function () { return loadRtSdk(1); });
+    idx = idx - 1;
     if (idx >= RT_SDKS.length) return Promise.reject(new Error('SDK'));
-    return import(RT_SDKS[idx]).catch(function () { return loadRtSdk(idx + 1); });
+    return import(RT_SDKS[idx]).catch(function () { return loadRtSdk(idx + 2); });
   }
 
   function cloudStartRealtime() {
@@ -5588,11 +5723,15 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       ch.on('broadcast', { event: 'issue_change' }, function (msg) {
         cloudRealtimeKick(msg && msg.payload);
       });
-      ch.subscribe(function (status) {
+      ch.subscribe(function (status, err) {
         cloud.rtState = status;
         // 首次连上或断线重连：立刻补一次增量，补齐断开期间漏掉的变更
         if (status === 'SUBSCRIBED') { cloud.rtError = ''; cloudPullDelta(); }
-        else { cloud.rtError = status || 'CLOSED'; }
+        else {
+          var msg = '';
+          try { msg = (err && (err.message || err.reason || String(err))) || ''; } catch (e) {}
+          cloud.rtError = msg ? (status + ': ' + msg) : (status || 'CLOSED');
+        }
         renderSyncStatus();
       });
       cloud.rtChannel = ch;
@@ -5612,6 +5751,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (e === 'CHANNEL_ERROR') return '·' + t('rtErrChannel');
     if (e === 'TIMED_OUT') return '·' + t('rtErrTimeout');
     if (e === 'CLOSED') return '·' + t('rtErrClosed');
+    if (e.indexOf(':') !== -1) {
+      var s = e.slice(e.indexOf(':') + 1).trim();
+      return '·' + (s.length > 18 ? s.slice(0, 18) + '…' : s);
+    }
     return '·' + e;
   }
 
@@ -5798,6 +5941,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function cloudStart() {
     if (!cloud.on) return; // 未配置 Supabase → 保持纯本地模式
     cloud.pushedAttach = load(CLOUD_ATTACH_IDS, {}) || {};
+    // 已经上传过的附件：删掉本地 base64 副本，腾出浏览器空间（需要时再从云端拉）
+    var freed = false;
+    state.issues.forEach(function (it) {
+      (it.attachments || []).forEach(function (a) {
+        if (a.dataUrl && cloud.pushedAttach[a.id]) { delete a.dataUrl; freed = true; }
+      });
+    });
+    if (freed) writeIssuesToStorage();
     cloud.snap = load(CLOUD_SNAP_STORE, {}) || {};
     cloud.kvSnap = load(CLOUD_KV_SNAP_STORE, {}) || {};
     cloud.del = load(CLOUD_DELETED_STORE, {}) || {};
@@ -5888,10 +6039,17 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
 
   // 翻译源 1：Google 翻译端点（免密钥，支持 CORS）
+  var gtxDown = false;   // 本次打开页面期间 Google 一旦连不上就不再尝试
+  function fetchWithTimeout(url, ms) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { clearTimeout(tm); return r; },
+      function (e) { clearTimeout(tm); throw e; });
+  }
   function googleTranslate(src, from, to) {
     var url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from +
               '&tl=' + (to === 'zh' ? 'zh-CN' : to) + '&dt=t&q=' + encodeURIComponent(src);
-    return fetch(url).then(function (r) {
+    return fetchWithTimeout(url, 3000).then(function (r) {
       if (!r.ok) throw new Error('gtx ' + r.status);
       return r.json();
     }).then(function (arr) {
@@ -5908,14 +6066,17 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function myMemoryTranslate(src, from, to) {
     var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(src) +
               '&langpair=' + from + '|' + to;
-    return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+    return fetchWithTimeout(url, 5000).then(function (r) { return r.json(); }).then(function (data) {
       var out = data && data.responseData && data.responseData.translatedText;
       if (!out || /MYMEMORY (WARNING|ERROR)/i.test(out) || out === src) throw new Error('mymemory fail');
       return out;
     });
   }
   function translateText(src, from, to) {
-    return googleTranslate(src, from, to).catch(function () {
+    if (gtxDown) return myMemoryTranslate(src, from, to);
+    return googleTranslate(src, from, to).catch(function (e) {
+      // 只有“网络不通 / 超时”才判定 Google 不可用；返回空结果之类不算
+      if (e && (e.name === 'AbortError' || e instanceof TypeError)) gtxDown = true;
       return myMemoryTranslate(src, from, to);
     });
   }
@@ -7313,11 +7474,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       if (ii === -1) return;
       var fobj = state.issues[ii].followUp || {};
       if (hasFuHtml(fobj, ff)) {
-        cell.innerHTML = fobj[ff + '_html'];
+        cell.innerHTML = sanitizeHtml(fobj[ff + '_html']);
       }
       var styleKey = ff + '_style';
       if (fobj[styleKey]) {
-        cell.style.cssText = fobj[styleKey];
+        cell.style.cssText = sanitizeStyle(fobj[styleKey]);
       }
     });
   }
@@ -7407,8 +7568,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function fuDateWrap(fu, field, issue, opts) {
     opts = opts || {};
     fu = fu || {};
-    var style = fu[field + '_style'] ? ' style="' + fu[field + '_style'] + '"' : '';
-    var content = hasFuHtml(fu, field) ? fu[field + '_html'] : escapeHtml(normDateText(fu[field]));
+    var style = fu[field + '_style'] ? ' style="' + escapeHtml(sanitizeStyle(fu[field + '_style'])) + '"' : '';
+    var content = hasFuHtml(fu, field) ? sanitizeHtml(fu[field + '_html']) : escapeHtml(normDateText(fu[field]));
     var cls = 'fu-cell' + (opts.player ? ' pl-val' : ' fu-date');
     var logs = fuDateLogs(issue, field);
     var tip = logs.length ? escapeHtml(fuLogTip(issue, field)) : '';
@@ -8298,14 +8459,13 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var files = Array.prototype.slice.call(e.target.files || []);
     var pend = 0;
     files.forEach(function (f) {
-      if (f.size > ATTACH_MAX) { pend++; return; }
+      // 大小在压缩之后再判断，大图也能先压缩再上传
       readFileAttach(f).then(function (att) {
         var aa = actorInfo();
         att.by = actorText(aa); att.byId = aa.id; att.byName = aa.name; att.byDept = aa.dept;
         newFormAttachments.push(att); renderNewAttachList();
-      });
+      }).catch(function () { pend++; toast(t('attachTooLarge')); });
     });
-    if (pend) toast(t('attachTooLarge'));
     e.target.value = '';
   });
   // 新建表单附件删除/预览
@@ -9010,13 +9170,53 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var h = fu[ff + '_html'];
     return !!(h && String(h).replace(/<br\s*\/?>|&nbsp;|\s/gi, '') !== '');
   }
+  // 格式内容白名单过滤：只保留加粗/删除线/颜色等，去掉脚本、事件、链接等
+  var SAFE_TAGS = { B:1, STRONG:1, I:1, EM:1, S:1, STRIKE:1, DEL:1, U:1, SPAN:1, FONT:1, BR:1, DIV:1, P:1 };
+  function sanitizeHtml(html) {
+    if (!html) return '';
+    var doc;
+    try { doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html'); } catch (e) { return escapeHtml(html); }
+    var root = doc.body.firstChild;
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) return;
+        if (c.nodeType !== 1 || !SAFE_TAGS[c.tagName]) {
+          if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED)$/.test(c.tagName)) {
+            node.replaceChild(doc.createTextNode(c.textContent || ''), c);
+          } else { node.removeChild(c); }
+          return;
+        }
+        Array.prototype.slice.call(c.attributes).forEach(function (a) {
+          var n = a.name.toLowerCase();
+          if (n === 'color' && /^#?[0-9a-z]+$/i.test(a.value)) return;
+          if (n === 'style') { var st = sanitizeStyle(a.value); if (st) { c.setAttribute('style', st); return; } }
+          c.removeAttribute(a.name);
+        });
+        walk(c);
+      });
+    })(root);
+    return root.innerHTML;
+  }
+  // 样式白名单：只允许颜色、对齐、加粗、删除线等安全属性
+  var SAFE_CSS = { 'color':1, 'background-color':1, 'font-weight':1, 'font-style':1, 'text-decoration':1,
+    'text-decoration-line':1, 'text-align':1, 'display':1, 'align-items':1, 'justify-content':1, 'min-height':1 };
+  function sanitizeStyle(css) {
+    if (!css) return '';
+    return String(css).split(';').map(function (d) {
+      var i = d.indexOf(':');
+      if (i < 0) return '';
+      var k = d.slice(0, i).trim().toLowerCase(), v = d.slice(i + 1).trim();
+      if (!SAFE_CSS[k] || /[<>"'()\\]|url|expression|javascript/i.test(v) && !/^rgba?\([\d\s,.%]+\)$/i.test(v)) return '';
+      return k + ':' + v;
+    }).filter(Boolean).join(';').replace(/(.)$/, '$1;');
+  }
   // 两个视图统一取值，避免播放器与跟进表渲染分叉
   function fuCellHtml(fu, ff) {
-    return hasFuHtml(fu, ff) ? fu[ff + '_html'] : escapeHtml(fu[ff] || '');
+    return hasFuHtml(fu, ff) ? sanitizeHtml(fu[ff + '_html']) : escapeHtml(fu[ff] || '');
   }
   // 可编辑单元格：复用 fu-cell 契约（data-fu + contenteditable），支持 _html 格式与 _style 样式回放
   function plCell(ff, fu) {
-    var style = fu[ff + '_style'] || '';
+    var style = escapeHtml(sanitizeStyle(fu[ff + '_style'] || ''));
     var content = fuCellHtml(fu, ff);
     return '<div class="pl-val fu-cell" data-fu="' + ff + '" contenteditable="true"' + (style ? ' style="' + style + '"' : '') + '>' + content + '</div>';
   }
@@ -9142,7 +9342,38 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     }).join('');
   }
   // 把 File 读成 base64 附件对象
+  // 图片先压缩：长边 1600px、JPEG 质量 0.75，截图通常从 1~3MB 降到 200KB 左右
+  function compressImage(file, maxSide, quality) {
+    return new Promise(function (resolve) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return resolve(null);
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var sc = Math.min(1, maxSide / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * sc));
+        c.height = Math.max(1, Math.round(img.height * sc));
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);   // PNG 透明底改白底
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  }
   function readFileAttach(file) {
+    return compressImage(file, 1600, 0.75).then(function (dataUrl) {
+      if (!dataUrl) return readFileAttachRaw(file);
+      var size = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+      // 压缩后反而更大（小图标之类）就用原图
+      if (size >= file.size && file.size <= ATTACH_MAX) return readFileAttachRaw(file);
+      if (size > ATTACH_MAX) throw new Error('too large');
+      var name = file.name.replace(/\.(png|webp|jpe?g)$/i, '') + '.jpg';
+      return { id: uid(), name: name, type: 'image/jpeg', size: size, dataUrl: dataUrl, createdAt: Date.now() };
+    });
+  }
+  function readFileAttachRaw(file) {
     return new Promise(function (resolve, reject) {
       if (file.size > ATTACH_MAX) { reject(new Error('too large')); return; }
       var rd = new FileReader();
@@ -9222,7 +9453,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           '<div class="pl-desc-head"><span class="pl-label">' + t('description') + '</span>' +
             '<button type="button" class="attach-btn" data-pl-attach title="' + escapeHtml(t('attachAdd')) + '">📎 ' + t('attachAdd') + '</button>' +
             '<button type="button" class="pl-strike-btn" data-pl-strike title="' + escapeHtml(t('strikeThrough')) + '">S̶</button></div>' +
-          '<div class="pl-edit pl-detail" contenteditable="true" data-pl-detail>' + (i.detailHtml != null ? i.detailHtml : escapeHtml(lang === 'en' ? (i.description || '') : descDisplay(i))) + '</div>' +
+          '<div class="pl-edit pl-detail" contenteditable="true" data-pl-detail>' + (i.detailHtml != null ? sanitizeHtml(i.detailHtml) : escapeHtml(lang === 'en' ? (i.description || '') : descDisplay(i))) + '</div>' +
           '<div class="attach-list" data-pl-attach-list>' + renderAttachList(i) + '</div>' +
           '<input type="file" data-pl-attach-input accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" multiple style="display:none">' +
         '</div>' +
@@ -9897,7 +10128,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   function renderStatusList() {
     var html = sortedStatuses().map(function (s) {
-      var count = state.issues.filter(function (i) { return i.status === s.id; }).length;
+      var count = boardIssues().filter(function (i) { return i.status === s.id; }).length;
       return '<div class="settings-item" data-id="' + s.id + '">' +
         '<input type="color" class="color-dot" value="' + escapeHtml(s.color) + '" data-act="color">' +
         '<input type="text" value="' + escapeHtml(s.name) + '" data-act="name">' +
@@ -9930,7 +10161,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (!btn) return;
     var item = btn.closest('.settings-item');
     var id = item.getAttribute('data-id');
-    var count = state.issues.filter(function (i) { return i.status === id; }).length;
+    var count = boardIssues().filter(function (i) { return i.status === id; }).length;
     if (count > 0) { toast(t('statusInUse', count)); return; }
     state.statuses = state.statuses.filter(function (s) { return s.id !== id; });
     safeSave(KEYS.statuses, state.statuses);
@@ -9957,7 +10188,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
    * ========================================================= */
   function renderTypeList() {
     var html = sortedTypes().map(function (tp) {
-      var count = state.issues.filter(function (i) { return i.typeId === tp.id; }).length;
+      var count = boardIssues().filter(function (i) { return i.typeId === tp.id; }).length;
       return '<div class="settings-item" data-id="' + tp.id + '">' +
         '<input type="color" class="color-dot" value="' + escapeHtml(tp.color || '#64748b') + '" data-act="color">' +
         '<input type="text" value="' + escapeHtml(tp.name) + '" data-act="name">' +
@@ -9987,7 +10218,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (!btn) return;
     var item = btn.closest('.settings-item');
     var id = item.getAttribute('data-id');
-    var count = state.issues.filter(function (i) { return i.typeId === id; }).length;
+    var count = boardIssues().filter(function (i) { return i.typeId === id; }).length;
     if (count > 0) { toast(t('typeInUse', count)); return; }
     state.types = state.types.filter(function (t) { return t.id !== id; });
     safeSave(KEYS.types, state.types);
@@ -10011,7 +10242,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   // 统计某跟进状态在所有记录的 5 个状态字段中被使用的次数
   function fuStatusUsageCount(name) {
     var n = 0;
-    state.issues.forEach(function (i) {
+    boardIssues().forEach(function (i) {
       var fu = i.followUp;
       if (!fu) return;
       FU_STATUS_FIELDS.forEach(function (f) { if (fu[f] === name) n++; });
@@ -10056,7 +10287,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (dup) { toast(t('fuStatusNameExists')); e.target.value = oldName; return; }
     if (newName === oldName) return;
     var migrated = 0;
-    state.issues.forEach(function (it) {
+    boardIssues().forEach(function (it) {
       var fu = it.followUp;
       if (!fu) return;
       FU_STATUS_FIELDS.forEach(function (f) {
@@ -10512,6 +10743,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       cloud.pass = null;
       cloudStart();
       showBoardEntry();
+      verifySession();
     }
   }
   // 回到顶部：滚动超过一屏时出现
