@@ -2051,6 +2051,219 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 @media (max-width: 1080px) { .dash-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .hbar-track i { animation: none; } }
 
+
+/* ============================================================
+   「我的」模块 + PIC 多选（类名统一加 mn- 前缀，避免与原有样式冲突）
+   ============================================================ */
+:root { --mn-warn-bg: #fff7e6; --mn-warn-bd: #f3d08a; --mn-warn-tx: #8a5a00; }
+html[data-theme="dark"] { --mn-warn-bg: #2c2410; --mn-warn-bd: #6b5518; --mn-warn-tx: #f3d98a; }
+@media (prefers-color-scheme: dark) { html[data-theme="auto"] { --mn-warn-bg: #2c2410; --mn-warn-bd: #6b5518; --mn-warn-tx: #f3d98a; } }
+body.mine-on .rail-filter { display: none; }
+#mod-mine mark, .mn-pic-pop mark { background: rgba(250,204,21,.45); color: inherit; border-radius: 2px; }
+.mn-muted { color: var(--text-3); }
+.mn-ok { color: #059669; }
+.mn-hd { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 2px 0 12px; }
+.mn-hd .l { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mn-hd h2 { font-size: 16px; font-weight: 700; color: var(--text); }
+.mn-hd .desc { font-size: 12px; color: var(--text-3); }
+.mn-duo { display: flex; gap: 10px; flex-wrap: wrap; }
+.mn-duo button { min-width: 176px; text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--border); border-left: 3px solid var(--border-2);
+  border-radius: var(--radius); padding: 9px 14px; cursor: pointer; box-shadow: var(--shadow); font-family: inherit; }
+.mn-duo button.on { border-left-color: var(--brand-blue); box-shadow: 0 6px 18px rgba(10,77,140,.16); }
+.mn-duo .k { font-size: 12px; color: var(--text-3); }
+.mn-duo button.on .k { color: var(--brand-blue); font-weight: 600; }
+.mn-duo .k em { font-style: normal; font-weight: 500; font-size: 11px; margin-left: 4px; padding: 0 5px; border-radius: 4px; background: rgba(10,77,140,.1); color: var(--brand-blue); }
+.mn-duo .v { font-size: 22px; font-weight: 700; line-height: 1.25; }
+.mn-duo .v small { font-size: 11px; font-weight: 500; color: var(--text-3); margin-left: 6px; }
+.mn-duo .v small b { color: var(--brand-red); }
+.mn-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; min-height: 28px; }
+.mn-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mn-chip { font-size: 12px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--border-2); background: var(--card); color: var(--text-2); cursor: pointer; font-family: inherit; }
+.mn-chip.on { background: var(--brand-blue); border-color: var(--brand-blue); color: #fff; }
+.mn-chip em { font-style: normal; opacity: .75; margin-left: 4px; }
+.mn-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); cursor: pointer; user-select: none;
+  padding: 4px 12px 4px 9px; border: 1px solid var(--border-2); border-radius: 999px; background: var(--card); }
+.mn-check:has(input:checked) { border-color: var(--brand-blue); color: var(--brand-blue); background: rgba(10,77,140,.06); }
+.mn-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--brand-blue); cursor: pointer; }
+.mn-check em { font-style: normal; opacity: .75; }
+.mn-check:focus-within { box-shadow: 0 0 0 3px rgba(10,77,140,.15); }
+.mn-tool-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
+.mn-link { border: 0; background: none; color: var(--brand-blue); font-weight: 600; font-size: 12px; cursor: pointer; padding: 2px 0; font-family: inherit; }
+.mn-link:hover { text-decoration: underline; }
+/* 表格：宽屏下表头随页面滚动冻结；窄屏改为横向滚动 */
+.mn-tbl-wrap { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.mn-table { width: 100%; min-width: 880px; border-collapse: separate; border-spacing: 0; font-size: 13px; color: var(--text); }
+.mn-table th { position: sticky; top: 0; z-index: 4; background: var(--card-2); color: var(--text-3); font-weight: 600; font-size: 12px; text-align: left;
+  padding: 0; border-bottom: 1px solid var(--border); white-space: nowrap; box-shadow: 0 2px 6px -4px rgba(10,36,70,.35); }
+.mn-table th:first-child { border-top-left-radius: var(--radius); }
+.mn-table th:last-child { border-top-right-radius: var(--radius); }
+.mn-table th > span, .mn-th-btn { display: flex; align-items: center; gap: 4px; padding: 9px 8px; }
+.mn-th-btn { width: 100%; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.mn-th-btn:hover { color: var(--text); background: rgba(10,77,140,.05); }
+.mn-th-btn:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
+.mn-th-btn .ar { font-size: 11px; width: 12px; text-align: center; opacity: .35; }
+.mn-th-btn:hover .ar { opacity: .7; }
+.mn-th-btn.on { color: var(--brand-blue); }
+.mn-th-btn.on .ar { opacity: 1; }
+@media (max-width: 900px) { .mn-tbl-wrap { overflow-x: auto; } .mn-table th { position: static; } }
+.mn-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.mn-table tr:last-child td { border-bottom: 0; }
+.mn-table tr.mn-row { cursor: pointer; }
+.mn-table tr.mn-row:hover td, .mn-table tr.mn-row.open td { background: var(--card-2); }
+.mn-table tr.mn-row.open td { border-bottom-color: transparent; }
+.mn-table tr.mn-row.flash td { animation: mnFlash 1.4s ease; }
+@keyframes mnFlash { 30% { background: rgba(10,77,140,.14); } }
+.mn-seq { color: var(--text-3); font-weight: 600; font-family: var(--font-mono, ui-monospace, Consolas, monospace); }
+.mn-cust { font-weight: 700; white-space: nowrap; }
+.mn-stack { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.mn-desc { max-width: 260px; }
+.mn-desc-line { display: flex; align-items: center; gap: 6px; }
+.mn-desc-line .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.mn-caret { flex: none; width: 16px; height: 16px; color: var(--text-3); transition: transform .18s; }
+tr.open .mn-caret { transform: rotate(90deg); color: var(--brand-blue); }
+.mn-xrow td { background: var(--card-2); padding: 4px 14px 14px 48px; }
+.mn-xbox { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 14px 22px; font-size: 13px; }
+.mn-xbox h4 { font-size: 11px; color: var(--text-3); font-weight: 700; margin-bottom: 4px; }
+.mn-xbox .full, .mn-pre { white-space: pre-wrap; line-height: 1.6; }
+.mn-prog { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-2); }
+.mn-prog b { color: var(--text); font-weight: 600; }
+.mn-remark-box { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.mn-remark-box textarea { flex: 1 1 280px; min-height: 56px; padding: 7px 9px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--input-bg, var(--card)); color: var(--text); resize: vertical; font-family: inherit; font-size: 13px; }
+.mn-st-sel { font-size: 12px; font-weight: 600; padding: 3px 6px; border-radius: 999px; border: 1px solid; cursor: pointer; max-width: 160px; font-family: inherit; }
+.mn-role { font-size: 11px; padding: 1px 8px; border-radius: 6px; background: var(--card-2); color: var(--text-2); border: 1px solid var(--border); white-space: nowrap; }
+.mn-ddl { font-weight: 600; white-space: nowrap; }
+.mn-ddl.warn { color: var(--brand-red); }
+.mn-ms-cell { display: flex; flex-direction: column; gap: 3px; min-width: 128px; }
+.mn-ms-main { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; white-space: nowrap; }
+.mn-ms-tag { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 5px; line-height: 18px; background: rgba(10,77,140,.1); color: var(--brand-blue); border: 1px solid rgba(10,77,140,.22); }
+.mn-ms-tag.over { background: rgba(200,16,46,.1); color: var(--brand-red); border-color: rgba(200,16,46,.3); }
+.mn-ms-tail { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.mn-ms-tail.warn { color: var(--brand-red); }
+.mn-ms-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.mn-ms-sub b { color: var(--brand-red); font-weight: 600; }
+.mn-track { display: flex; gap: 3px; }
+.mn-track i { width: 20px; height: 5px; border-radius: 3px; background: var(--border); }
+.mn-track i.done { background: #10b981; }
+.mn-track i.going { background: #0ea5e9; }
+.mn-track i.delay { background: #f59e0b; }
+.mn-track i.over { background: var(--brand-red); }
+.mn-track i.nodate { background: none; border: 1px dashed var(--border-2); }
+.mn-track i.skip { background: repeating-linear-gradient(45deg, var(--border) 0 3px, transparent 3px 6px); }
+.mn-track i.pick { height: 7px; margin-top: -1px; box-shadow: 0 0 0 1.5px var(--brand-blue); }
+.mn-track i.pick.over { box-shadow: 0 0 0 1.5px var(--brand-red); }
+.mn-strip { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+.mn-box { background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--border-2); border-radius: 8px; padding: 6px 9px; font-size: 12px; min-width: 0; }
+.mn-box .lb { font-weight: 700; color: var(--text-2); font-size: 11px; }
+.mn-box .dt { font-size: 14px; font-weight: 700; margin-top: 1px; }
+.mn-box .ss { color: var(--text-3); font-size: 11px; }
+.mn-box.done { border-top-color: #10b981; } .mn-box.going { border-top-color: #0ea5e9; } .mn-box.delay { border-top-color: #f59e0b; }
+.mn-box.skip { opacity: .6; }
+.mn-box.over { border-top-color: var(--brand-red); } .mn-box.over .dt, .mn-box.over .ss { color: var(--brand-red); }
+.mn-box.pick { box-shadow: 0 0 0 2px var(--brand-blue); }
+.mn-box.pick.over { box-shadow: 0 0 0 2px var(--brand-red); }
+.mn-box .now { font-size: 10px; font-weight: 700; color: #fff; background: var(--brand-blue); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+.mn-box.over .now { background: var(--brand-red); }
+.mn-pics { font-size: 12px; line-height: 1.6; display: flex; flex-direction: column; gap: 3px; }
+.mn-pics > div { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.mn-pics .lab { color: var(--text-3); margin-right: 2px; font-size: 11px; min-width: 22px; }
+.mn-pchip { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11.5px; line-height: 18px; background: rgba(10,77,140,.08); color: var(--brand-blue); border: 1px solid rgba(10,77,140,.2); white-space: nowrap; }
+.mn-pchip.me { background: var(--brand-blue); color: #fff; border-color: var(--brand-blue); }
+.mn-pchip.off { opacity: .6; text-decoration: line-through; }
+.mn-pchip.legacy { background: var(--mn-warn-bg); color: var(--mn-warn-tx); border-color: var(--mn-warn-bd); white-space: normal; }
+.mn-newdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-red); margin-right: 6px; vertical-align: middle; box-shadow: 0 0 0 3px rgba(200,16,46,.15); }
+.mn-progress { font-size: 12px; max-width: 190px; }
+.mn-progress .who { color: var(--text); font-weight: 600; }
+.mn-progress .what { color: var(--text-2); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mn-acts { display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
+.mn-empty { text-align: center; color: var(--text-2); padding: 38px 14px; background: var(--card); border: 1px dashed var(--border-2); border-radius: var(--radius); }
+.mn-empty .big { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.mn-empty .sub { font-size: 12px; color: var(--text-3); margin-bottom: 14px; line-height: 1.6; }
+/* 抽屉 */
+.mn-dr-mask { position: fixed; inset: 0; background: rgba(10,20,35,.38); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 1040; }
+.mn-dr-mask.show { opacity: 1; pointer-events: auto; }
+.mn-drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(500px, 100%); background: var(--card); color: var(--text); border-left: 1px solid var(--border);
+  box-shadow: -10px 0 30px rgba(10,36,70,.18); transform: translateX(102%); visibility: hidden; transition: transform .24s cubic-bezier(.2,.8,.2,1), visibility .24s; z-index: 1050; display: flex; flex-direction: column; }
+.mn-drawer.show { transform: none; visibility: visible; }
+.mn-dr-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.mn-dr-hd h3 { font-size: 16px; }
+.mn-dr-x { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--card-2); color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; }
+.mn-dr-x:hover { background: var(--brand-red); color: #fff; border-color: var(--brand-red); }
+.mn-dr-bd { flex: 1; overflow: auto; padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 16px; font-size: 13px; }
+.mn-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.mn-sec h4 { font-size: 12px; color: var(--text-3); font-weight: 700; margin-bottom: 6px; }
+.mn-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; }
+.mn-grid .k { color: var(--text-3); white-space: nowrap; }
+.mn-ms-edit { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mn-ms-edit td { padding: 5px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.mn-ms-edit tr:last-child td { border-bottom: 0; }
+.mn-ms-edit tr.pick td { background: rgba(10,77,140,.06); }
+.mn-ms-edit tr.pick.over td { background: rgba(200,16,46,.06); }
+.mn-ms-edit .lb { font-weight: 700; white-space: nowrap; }
+.mn-ms-edit .dcell { white-space: nowrap; }
+.mn-ms-edit select { padding: 3px 6px; border: 1px solid var(--border-2); border-radius: 7px; background: var(--input-bg, var(--card)); color: var(--text); font-size: 12px; max-width: 130px; font-family: inherit; }
+.mn-cat { font-size: 10.5px; color: var(--text-3); margin-top: 1px; }
+.mn-ico { border: 1px solid var(--border-2); background: var(--card-2); color: var(--text-2); border-radius: 6px; width: 24px; height: 24px; line-height: 1; font-size: 13px; cursor: pointer; margin-left: 4px; vertical-align: middle; font-family: inherit; }
+.mn-ico:hover { border-color: var(--brand-blue); color: var(--brand-blue); }
+.mn-warn { margin-top: 6px; font-size: 12px; color: var(--mn-warn-tx); background: var(--mn-warn-bg); border: 1px solid var(--mn-warn-bd); border-radius: 8px; padding: 5px 9px; }
+.mn-warn-inline { color: var(--mn-warn-tx); background: var(--mn-warn-bg); border: 1px solid var(--mn-warn-bd); border-radius: 6px; padding: 0 6px; }
+.mn-rule { font-size: 12px; line-height: 1.6; color: var(--text-2); background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.mn-tl { list-style: none; border-left: 2px solid var(--border); padding-left: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-2); }
+.mn-tl li { position: relative; white-space: pre-wrap; }
+.mn-tl li::before { content: ''; position: absolute; left: -17px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--border-2); }
+.mn-tl li.mine::before { background: var(--brand-blue); }
+.mn-tl b { color: var(--text); }
+.mn-reason { color: var(--brand-red); }
+.mn-rm-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.mn-rm-list li { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; }
+.mn-rm-list .meta { font-size: 11px; color: var(--text-3); }
+.mn-mig-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin: 6px 0 4px; line-height: 1.6; }
+/* PIC 选择器 */
+.mn-picker { position: relative; }
+.mn-pk-box { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 38px; padding: 4px 6px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--input-bg, var(--card)); cursor: text; }
+.mn-pk-box:focus-within { border-color: var(--brand-blue); box-shadow: 0 0 0 3px rgba(10,77,140,.12); }
+.mn-pk-box.ro { cursor: default; background: var(--card-2); }
+.mn-pk-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 999px; background: rgba(10,77,140,.09); color: var(--brand-blue); border: 1px solid rgba(10,77,140,.22); font-size: 12px; font-weight: 600; }
+.mn-pk-chip.me { background: var(--brand-blue); color: #fff; border-color: var(--brand-blue); }
+.mn-pk-chip small { font-weight: 500; opacity: .8; }
+.mn-pk-chip button { border: 0; background: none; cursor: pointer; width: 18px; height: 18px; border-radius: 50%; font-size: 14px; line-height: 1; color: inherit; }
+.mn-pk-chip button:hover { background: rgba(200,16,46,.18); }
+.mn-pk-in { flex: 1 1 120px; min-width: 100px; border: 0; outline: 0; background: none; padding: 4px 2px; font-size: 13px; color: var(--text); font-family: inherit; }
+.mn-pk-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; background: var(--card); border: 1px solid var(--border-2); border-radius: 8px; box-shadow: 0 10px 26px rgba(10,36,70,.18);
+  max-height: 240px; overflow: auto; list-style: none; padding: 4px; margin: 0; }
+.mn-pk-list[hidden] { display: none; }
+.mn-pk-opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text); }
+.mn-pk-opt.act, .mn-pk-opt:hover { background: var(--card-2); }
+.mn-pk-opt .dp { font-size: 11px; color: var(--text-3); }
+.mn-pk-opt .dp.same { color: var(--filter-btn); font-weight: 600; }
+.mn-pk-empty { padding: 8px 10px; font-size: 12px; color: var(--text-3); line-height: 1.5; }
+.mn-pk-warn { margin-top: 6px; font-size: 12px; line-height: 1.8; color: var(--mn-warn-tx); background: var(--mn-warn-bg); border: 1px solid var(--mn-warn-bd); border-radius: 8px; padding: 6px 10px; }
+/* 跟进表 / 播放器里的 PIC 单元格 + 弹层 */
+.mn-pic-cell { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; min-height: 24px; padding: 2px 3px; border-radius: 6px; cursor: pointer; border: 1px dashed transparent; }
+.mn-pic-cell:hover, .mn-pic-cell:focus-visible { border-color: var(--border-2); background: var(--card-2); outline: none; }
+.mn-pic-cell .mn-pchip { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* 跟进视图是深色表格：PIC 标签单独提高对比度，避免非本人的名字看不清 */
+#followup-view .mn-pic-cell { justify-content: center; gap: 4px; min-height: 28px; min-width: 0; width: 100%; box-sizing: border-box; }
+#followup-view .mn-pic-cell .mn-pchip { white-space: normal; word-break: keep-all; overflow-wrap: normal; overflow: visible; text-align: center; border-radius: 8px; line-height: 16px; padding: 2px 6px; max-width: 100%; box-sizing: border-box; }
+#followup-view .mn-pic-cell:hover, #followup-view .mn-pic-cell:focus-visible { background: rgba(255,255,255,.06); border-color: rgba(147,197,253,.45); }
+#followup-view .mn-pchip { background: rgba(96,165,250,.16); color: #dbeafe; border-color: rgba(147,197,253,.5); font: 600 11.5px/16px system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+#followup-view .mn-pchip.me { background: #2563eb; color: #fff; border-color: #60a5fa; }
+#followup-view .mn-pchip.off { color: #94a3b8; }
+#followup-view .mn-pchip.legacy { background: rgba(245,158,11,.18); color: #fde68a; border-color: rgba(245,158,11,.55); }
+#followup-view .mn-pic-cell .mn-muted { color: #64748b; }
+.mn-pic-pop { position: fixed; z-index: 2650; width: min(360px, calc(100vw - 16px)); background: var(--card); color: var(--text); border: 1px solid var(--border-2); border-radius: 10px; box-shadow: 0 12px 32px rgba(10,36,70,.24); padding: 10px; font-size: 13px; }
+.mn-pic-pop-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-2); }
+/* 播放器：中英文切换按钮 */
+.player-icon-btn.player-lang-btn { width: auto; min-width: 48px; padding: 0 10px; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+@media (max-width: 760px) {
+  .mn-duo button { min-width: 0; flex: 1 1 140px; }
+  .mn-xrow td { padding-left: 14px; }
+  .mn-xbox { grid-template-columns: 1fr; }
+  .mn-strip { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 640px) {
+  .rail-filter-btn { width: 52px; }
+  .rail-item span { font-size: 9.5px; }
+}
 </style>
 </head>
 <body>
@@ -2124,6 +2337,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       <button type="button" class="rail-item" data-mod="followup">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5h11"/><path d="M9.5 12h11"/><path d="M9.5 17.5h11"/><path d="m3.5 6 1.6 1.6L7.6 5"/><path d="m3.5 11.5 1.6 1.6L7.6 10.5"/><path d="m3.5 17 1.6 1.6L7.6 16"/></svg>
         <span data-i18n="modFollowup">跟进</span>
+      </button>
+      <button type="button" class="rail-item" data-mod="mine">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 20c.6-3.9 3.6-6.2 7.2-6.2s6.6 2.3 7.2 6.2"/></svg>
+        <span data-i18n="modMine">我的</span>
       </button>
     </nav>
 
@@ -2263,6 +2480,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
           <button class="settings-item" id="btn-status-settings" data-i18n="statusSettings">状态设置</button>
           <button class="settings-item" id="btn-type-settings" data-i18n="typeSettings">类型设置</button>
           <button class="settings-item" id="btn-fu-status-settings" data-i18n="fuStatusSettings">跟进状态设置</button>
+          <button class="settings-item" id="btn-pic-migrate" data-i18n="migMenu">旧数据迁移（PIC / 录入人）</button>
           <button class="settings-item" id="btn-integrations" data-i18n="integrations">邮箱与集成</button>
         </div>
       </div>
@@ -2432,6 +2650,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     <div id="followup-view" hidden></div>
   </section>
 
+  <!-- ================= 模块 4：我的 ================= -->
+  <section class="mod" id="mod-mine">
+    <div id="mine-view" aria-live="polite"></div>
+  </section>
+
   </div>
   </main>
 </div>
@@ -2442,6 +2665,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     <div class="player-title" id="player-title"></div>
     <div class="player-toolbar-slot" id="player-toolbar-slot"></div>
     <div class="player-top-actions">
+      <button type="button" class="player-icon-btn player-lang-btn" id="player-lang" data-i18n-title="playerLangTip" title="切换中英文">EN</button>
       <button type="button" class="player-icon-btn" id="player-auto" data-i18n-title="playerAuto" title="自动播放">▶</button>
       <button type="button" class="player-icon-btn" id="player-full" data-i18n-title="playerFull" title="全屏">⛶</button>
       <button type="button" class="player-icon-btn" id="player-close" data-i18n-title="playerExit" title="退出 (Esc)">✕</button>
@@ -2551,6 +2775,13 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   </div>
 </div>
 
+<!-- 「我的」详情抽屉 -->
+<div class="mn-dr-mask" id="mine-dr-mask"></div>
+<aside class="mn-drawer" id="mine-drawer" role="dialog" aria-modal="true" aria-labelledby="mine-dr-title" aria-hidden="true">
+  <div class="mn-dr-hd"><h3 id="mine-dr-title"></h3><button type="button" class="mn-dr-x" id="mine-dr-x" aria-label="Close">×</button></div>
+  <div class="mn-dr-bd" id="mine-dr-bd"></div>
+</aside>
+
 <div class="toast" id="toast"></div>
 <button class="back-to-top" id="btn-back-to-top" title="回到顶部 / Back to top" aria-label="回到顶部 / Back to top">↑</button>
 
@@ -2647,12 +2878,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
 
   // 跟进状态：可在「跟进状态设置」中增删改（名称即存储值，颜色用于下拉着色）
   var DEFAULT_FU_STATUSES = [
-    { name: 'TBC', color: '#7d94ad' },
-    { name: 'On going', color: '#60a5fa' },
-    { name: 'Done', color: '#34d399' },
-    { name: 'Delay', color: '#fb923c' },
-    { name: 'Stand by', color: '#9ca3af' },
-    { name: 'N/A', color: '#a78bfa' }
+    { name: 'TBC', color: '#7d94ad', cat: 'todo' },
+    { name: 'On going', color: '#60a5fa', cat: 'going' },
+    { name: 'Done', color: '#34d399', cat: 'done' },
+    { name: 'Delay', color: '#fb923c', cat: 'delay' },
+    { name: 'Stand by', color: '#9ca3af', cat: 'todo' },
+    { name: 'N/A', color: '#a78bfa', cat: 'skip' }
   ];
   // 历史遗留值的兜底颜色（状态被删除后旧数据仍能正确着色）
   var FU_STATUS_FALLBACK_COLORS = {
@@ -3411,7 +3642,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   function rememberUser(u) {
     if (!u || !u.id) return;
     var m = userDir();
-    m[u.id] = { name: u.name || '', dept: u.dept || '' };
+    var prev = m[u.id] || {};
+    m[u.id] = {
+      name: u.name || '', dept: u.dept || '',
+      status: u.status != null ? String(u.status) : (prev.status || ''),   // 用于 PIC 选择器排除已停用账号
+      role: u.role || prev.role || ''
+    };
     try { localStorage.setItem(USERDIR_KEY, JSON.stringify(m)); } catch (e) {}
   }
   function userLabelById(id) {
@@ -4880,9 +5116,13 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var patch = cloudIssuePatch(i, base);
     if (!Object.keys(patch).length) return Promise.resolve().then(finish);
     // 已有记录 → 只把改动字段合并进去（服务端 data = data || patch）
-    return cloudFetch('/rpc/app_merge_issue', {
-      method: 'POST',
-      body: JSON.stringify({ p_id: i.id, p_patch: patch, p_updated: nowIso })
+    // PIC 名单先按「我加 / 我删」叠到云端最新名单上，避免两人同时加人时后保存的覆盖前一个
+    return picRebeforePush(i, base, patch).then(function () {
+      slim = JSON.stringify(issueRowData(i));
+      return cloudFetch('/rpc/app_merge_issue', {
+        method: 'POST',
+        body: JSON.stringify({ p_id: i.id, p_patch: patch, p_updated: nowIso })
+      });
     }).then(function (r) {
       if (!r.ok) throw new Error('merge rpc ' + r.status);
       return r.json().catch(function () { return true; });
@@ -5323,7 +5563,14 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         var merged;
         if (!oldBase) merged = mergeIssuePair(local, remote);                       // 没有基线：沿用旧规则
         else if (beforeSlim === oldBase) merged = remote;                           // 本地没有待上传改动：直接用云端
-        else merged = applyIssuePatch(remote, cloudIssuePatch(local, oldBase));     // 有：把我的改动叠上去
+        else {
+          merged = applyIssuePatch(remote, cloudIssuePatch(local, oldBase));        // 有：把我的改动叠上去
+          try {
+            var baseObj = JSON.parse(oldBase) || {};
+            merged.followUp = merged.followUp || {};
+            picRebaseFu(merged.followUp, local.followUp || {}, baseObj.followUp || {}, remote.followUp || {});
+          } catch (e) {}
+        }
         var mergedSlim = JSON.stringify(issueRowData(merged));
         // 基线始终记录「远端当前值」：本地还有未推送差异时，下一轮由 cloudPush 补推
         cloud.snap[r.id] = afterSlim;
@@ -5403,6 +5650,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   // 用户正在输入时推迟重绘：避免把未提交的下拉选择、单元格内容冲掉
   function isUserEditing() {
     if (state.editingId) return true;
+    // 「我的」：PIC 弹层打开、抽屉里正在输入、行内备注有草稿 → 不打断
+    if (picPop) return true;
+    if (mnDrawerBusy()) return true;
+    var mnTa = document.getElementById('mn-rm-inline');
+    if (mnTa && (mnTa.value.trim() || document.activeElement === mnTa)) return true;
     var a = document.activeElement;
     if (!a || !a.closest) return false;
     if (a.closest('.fu-cell[data-fu]')) return true;
@@ -5752,6 +6004,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   // 是否处于“正在编辑”状态：卡片内编辑或全屏播放器都算，编辑期间轮询提速
   function isEditingNow() {
     if (state.editingId) return true;
+    if (picPop || mn.drawer) return true;   // 抽屉 / PIC 弹层打开期间同步提速
     return !!(playerState && playerState.open);
   }
   // 编辑态切换时调用：立刻按新档位重排定时器，并刷新状态条文案
@@ -5953,11 +6206,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   }
   // 负责人判定：跟进人只看 PIC 里写着自己名字的记录
   function isMyIssue(it, me) {
-    var name = (me && me.name) || '';
-    if (!name) return false;
-    var fu = it.followUp || {};
-    var hit = function (v) { return !!v && String(v).toLowerCase().indexOf(name.toLowerCase()) !== -1; };
-    return hit(fu.iePic) || hit(fu.isdPic);
+    // 与「我跟进的」同一规则：按账号 id 判断是否在 ISD / IE PIC 里
+    var id = (me && me.id) || '';
+    if (!id) return false;
+    return picHas(it, 'iePic', id) || picHas(it, 'isdPic', id);
   }
   function playAlertSound(times) {
     try {
@@ -6501,6 +6753,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     document.getElementById('f-isd-pic').options[0].textContent = t('all');
     document.getElementById('type').options[0].textContent = t('typeEmpty');
     document.getElementById('btn-lang').textContent = lang === 'en' ? '中文' : 'EN';
+    var plLang = document.getElementById('player-lang');
+    if (plLang) plLang.textContent = lang === 'en' ? '中文' : 'EN';
   }
 
   /* =========================================================
@@ -6547,8 +6801,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       if (f.type && i.typeId !== f.type) return false;
       if (f.level && i.level !== f.level) return false;
       if (f.status && i.status !== f.status) return false;
-      if (f.iePic && !(i.followUp && i.followUp.iePic && String(i.followUp.iePic).toLowerCase().indexOf(String(f.iePic).toLowerCase()) !== -1)) return false;
-      if (f.isdPic && !(i.followUp && i.followUp.isdPic && String(i.followUp.isdPic).toLowerCase().indexOf(String(f.isdPic).toLowerCase()) !== -1)) return false;
+      if (f.iePic && !picMatchFilter(i, 'iePic', f.iePic)) return false;
+      if (f.isdPic && !picMatchFilter(i, 'isdPic', f.isdPic)) return false;
       var ts = new Date(i.occurredAt).getTime();
       if (ts < fromTs || ts > toTs) return false;
       // 备注时间筛选：该条记录任意一条备注落在指定区间内即命中（支持单边）
@@ -6751,6 +7005,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     } else if (field === 'status') {
       var st = getStatusById(issue.status);
       val = st ? st.name : '';
+    } else if (field === 'followUp.isdPic' || field === 'followUp.iePic') {
+      val = picDisplayText(issue, field.slice(9));
     } else {
       val = String(getIssueField(issue, field) || '');
     }
@@ -6870,8 +7126,10 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     if (dim === 'type') { var tp = getTypeById(issue.typeId); return tp ? typeName(tp) : t('chartEmptyVal'); }
     if (dim === 'customer') return String(issue.customer || '').trim() || t('chartEmptyVal');
     if (dim === 'module') return String(fu.module || '').trim() || t('chartEmptyVal');
-    if (dim === 'isdPic') return String(fu.isdPic || '').trim() || t('chartEmptyVal');
-    if (dim === 'iePic') return String(fu.iePic || '').trim() || t('chartEmptyVal');
+    if (dim === 'isdPic' || dim === 'iePic') {        // 多人 PIC：每个人各计一次
+      var pn = picNameList(issue, dim);
+      return pn.length ? pn : t('chartEmptyVal');
+    }
     return t('chartEmptyVal');
   }
   function renderDashChart() {
@@ -6882,8 +7140,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var base = dashBase();
     var map = {};
     base.forEach(function (i) {
-      var k = dashDimValue(i, dim);
-      map[k] = (map[k] || 0) + 1;
+      var ks = dashDimValue(i, dim);
+      (Array.isArray(ks) ? ks : [ks]).forEach(function (k) { map[k] = (map[k] || 0) + 1; });
     });
     var rows = Object.keys(map).map(function (k) { return { label: k, n: map[k] }; })
       .sort(function (a, b) { return b.n - a.n || a.label.localeCompare(b.label); })
@@ -7352,7 +7610,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     // IE PIC 筛选
     var fie = document.getElementById('f-ie-pic');
     var iePics = [];
-    boardIssues().forEach(function (i) { if (i.followUp && i.followUp.iePic) { if (iePics.indexOf(i.followUp.iePic) === -1) iePics.push(i.followUp.iePic); } });
+    boardIssues().forEach(function (i) { picNameList(i, 'iePic').forEach(function (n) { if (iePics.indexOf(n) === -1) iePics.push(n); }); });
     iePics.sort();
     fie.innerHTML = '<option value="">' + escapeHtml(t('all')) + '</option>' +
       iePics.map(function (v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
@@ -7361,7 +7619,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     // ISD PIC 筛选
     var fis = document.getElementById('f-isd-pic');
     var isdPics = [];
-    boardIssues().forEach(function (i) { if (i.followUp && i.followUp.isdPic) { if (isdPics.indexOf(i.followUp.isdPic) === -1) isdPics.push(i.followUp.isdPic); } });
+    boardIssues().forEach(function (i) { picNameList(i, 'isdPic').forEach(function (n) { if (isdPics.indexOf(n) === -1) isdPics.push(n); }); });
     isdPics.sort();
     fis.innerHTML = '<option value="">' + escapeHtml(t('all')) + '</option>' +
       isdPics.map(function (v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
@@ -7626,8 +7884,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
             '</div>';
           }).join('') + '</div>' : '') + '</td>' +
         '<td><div class="fu-cell fu-category-text">' + escapeHtml(fu.category || (tp ? typeName(tp) : '-')) + '</div></td>' +
-        '<td><div class="fu-cell" data-fu="isdPic" contenteditable="true">' + escapeHtml(fu.isdPic || '') + '</div></td>' +
-        '<td><div class="fu-cell" data-fu="iePic" contenteditable="true">' + escapeHtml(fu.iePic || '') + '</div></td>' +
+        '<td>' + picCellHtml(i, 'isdPic') + '</td>' +
+        '<td>' + picCellHtml(i, 'iePic') + '</td>' +
         '<td class="fu-date-td">' + fuDateWrap(fu, 'ieRequirement', i) +
           '<select data-fu="ieReqStatus" style="color:' + fuStatusColor(fu.ieReqStatus) + '">' + fuStatusOptions(fu.ieReqStatus) + '</select></td>' +
         fuCell(fu, 'fsDate', 'fsStatus', i) +
@@ -8013,6 +8271,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     renderPendingAlert();
     applyRoleVisibilities();
     renderRoleBadge();
+    renderMine();
     // 入口层可见时同步刷新卡片统计（云端数据合并后计数会更新）
     var entryEl = document.getElementById('board-entry');
     if (entryEl && !entryEl.hidden) renderBoardEntry();
@@ -8698,7 +8957,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       history: [{ t: Date.now(), op: 'create', by: submitter, byId: actor.id, byName: actor.name, byDept: actor.dept, c: [] }],
       remarks: [],
       attachments: newFormAttachments.slice(),
-      followUp: { module:'', category: typeObj ? typeObj.name : '', isdPic:'', iePic:'', ieRequirement:'', fsDate:'', fsStatus:'', devDate:'', devStatus:'', ftDate:'', ftStatus:'', deadline:'' }
+      followUp: { module:'', category: typeObj ? typeObj.name : '', isdPic:'', iePic:'', isdPicIds: [], iePicIds: [], ieRequirement:'', fsDate:'', fsStatus:'', devDate:'', devStatus:'', ftDate:'', ftStatus:'', deadline:'' }
     });
     newFormAttachments = [];
     var aln = document.getElementById('attach-list-new'); if (aln) aln.innerHTML = '';
@@ -9635,8 +9894,8 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         '<div class="pl-grid">' +
           plField(cols.module, plCell('module', fu)) +
           plField(cols.category, plCell('category', fu)) +
-          plField(cols.isdPic, plCell('isdPic', fu)) +
-          plField(cols.iePic, plCell('iePic', fu)) +
+          plField(cols.isdPic, picCellHtml(i, 'isdPic', 'pl-val')) +
+          plField(cols.iePic, picCellHtml(i, 'iePic', 'pl-val')) +
           plField(cols.ieReq, '<div class="pl-pair">' + fuDateWrap(fu, 'ieRequirement', i, { player: true }) + plSel('ieReqStatus', fu) + '</div>') +
           plDateField(cols.fs, 'fsDate', 'fsStatus', fu, i) +
           plDateField(cols.dev, 'devDate', 'devStatus', fu, i) +
@@ -10431,6 +10690,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       return '<div class="settings-item" data-idx="' + idx + '">' +
         '<input type="color" class="color-dot" value="' + escapeHtml(s.color) + '" data-act="color">' +
         '<input type="text" value="' + escapeHtml(s.name) + '" data-original="' + escapeHtml(s.name) + '" data-act="name">' +
+        '<select data-act="cat" title="' + escapeHtml(mt('fuCatLabel')) + '" aria-label="' + escapeHtml(mt('fuCatLabel')) + '" style="padding:5px 6px;font-size:12px;font-family:inherit;color:var(--text);background:var(--input-bg);border:1px solid var(--border-2);border-radius:6px">' +
+          FU_CATS.map(function (c) { return '<option value="' + c + '"' + (fuStatusCat(s.name) === c ? ' selected' : '') + '>' + escapeHtml(mt('fuCatLabel') + (lang === 'en' ? ': ' : '：') + fuCatName(c)) + '</option>'; }).join('') +
+        '</select>' +
         '<button class="btn btn-sm btn-danger" data-act="del">' + t('delete') + ' (' + count + ')</button>' +
         '</div>';
     }).join('');
@@ -10444,6 +10706,17 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var idx = +item.getAttribute('data-idx');
     if (!state.fuStatuses[idx]) return;
     state.fuStatuses[idx].color = e.target.value;
+    safeSave(KEYS.fuStatuses, state.fuStatuses);
+    render();
+  });
+
+  // 归类修改：决定「我的」里节点算 未开始 / 进行中 / 延期 / 已完成 / 跳过
+  document.getElementById('fu-status-list').addEventListener('change', function (e) {
+    if (e.target.getAttribute('data-act') !== 'cat') return;
+    var item = e.target.closest('.settings-item');
+    var idx = +item.getAttribute('data-idx');
+    if (!state.fuStatuses[idx]) return;
+    state.fuStatuses[idx].cat = e.target.value;
     safeSave(KEYS.fuStatuses, state.fuStatuses);
     render();
   });
@@ -10500,7 +10773,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     var name = base, n = 2;
     var names = state.fuStatuses.map(function (s) { return s.name; });
     while (names.indexOf(name) !== -1) { name = base + ' (' + n + ')'; n++; }
-    state.fuStatuses.push({ name: name, color: c });
+    state.fuStatuses.push({ name: name, color: c, cat: 'todo' });
     safeSave(KEYS.fuStatuses, state.fuStatuses);
     renderFuStatusList();
     render();
@@ -10529,7 +10802,7 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         st ? st.name : '', formatTime(i.occurredAt), formatTime(i.createdAt),
         i.updatedAt ? formatTime(i.updatedAt) : '',
         creatorLabel(i), lastMod ? histActor(lastMod) : '', lastMod ? formatTime(lastMod.t) : '', remarks,
-        fu.module || '', fu.category || '', fu.isdPic || '', fu.iePic || '', fu.ieRequirement || '',
+        fu.module || '', fu.category || '', picDisplayText(i, 'isdPic'), picDisplayText(i, 'iePic'), fu.ieRequirement || '',
         fu.fsDate || '', fu.fsStatus || '', fu.devDate || '', fu.devStatus || '', fu.ftDate || '', fu.ftStatus || '', fu.deadline || ''
       ];
     });
@@ -10773,8 +11046,9 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
     });
     safeSave(KEYS.types, state.types);
 
-    // 创建记录
+    // 创建记录（补录入人；PIC 文字按姓名匹配成账号，匹配不到的留作旧值标黄）
     var now = Date.now();
+    var impActor = actorInfo(), impBy = actorText(impActor);
     newRecords.forEach(function (r, i) {
       var issue = {
         id: uid(), boardId: ACTIVE_BOARD, customer: r.system, description: r.detail, level: 'medium',
@@ -10784,6 +11058,11 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
         remarks: r.statusRemark ? [{ id: uid(), content: r.statusRemark, createdAt: now }] : [],
         followUp: { module: r.module, category: r.category, isdPic: r.isdPic, iePic: r.iePic, ieRequirement: r.ieReq, ieReqStatus: '', fsDate: r.fsDate, fsStatus: r.fsStatus, devDate: r.devDate, devStatus: r.devStatus, ftDate: r.ftDate, ftStatus: r.ftStatus, deadline: r.deadline, deadlineStatus: '' }
       };
+      issue.createdBy = impBy;
+      issue.createdById = impActor.id;
+      issue.createdByName = impActor.name;
+      issue.history = [{ t: issue.createdAt, op: 'create', by: impBy, byId: impActor.id, byName: impActor.name, byDept: impActor.dept, c: [] }];
+      PIC_FIELDS.forEach(function (f) { picNormalizeFu(issue.followUp, f); });
       state.issues.push(issue);
     });
     saveIssues();
@@ -10881,6 +11160,1344 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
   /* =========================================================
    * 启动
    * ========================================================= */
+
+  /* =========================================================
+   * 「我的」模块 + PIC 多选（按账号 id 存储）
+   * - 我跟进的：我的账号 id 在 ISD PIC 或 IE PIC 里（只取当前表格）
+   * - 我录入的：createdById = 我
+   * - PIC：followUp.isdPicIds / iePicIds（账号 id 列表）；
+   *        followUp.isdPic / iePic 文字保留为「当前姓名」展示副本，兼容旧逻辑和旧客户端；
+   *        匹配不到账号的旧手写值放在 isdPicLegacy / iePicLegacy，标黄提醒，不计入任何人
+   * ========================================================= */
+  var MI = {
+    zh: {
+      title: '我的', descFollow: '分配给我跟进的异常（当前表格）', descEntered: '我提交的异常和它们的进展（当前表格）',
+      tabFollow: '我跟进的', tabEntered: '我录入的', tabOpenTag: '仅未完成',
+      subNew: '条 · <b>{0}</b> 条有新进展', subNoNew: '条 · 暂无新进展',
+      subHot: '条 · <b>{0}</b> 条节点快到期/超期', subNoHot: '条 · 没有快到期的节点',
+      chipAll: '全部', chipNew: '有新进展', chipOpen: '未完成', chipDone: '已处理',
+      onlyOpen: '仅看未完成',
+      sortTip: '点击表头排序：降序 → 升序 → 恢复默认', sortDesc: '降序', sortAsc: '升序', sortDefault: '默认顺序',
+      readAll: '全部标为已读', readAllDone: '已全部标为已读',
+      thNo: '#', thFactoryRole: '工厂 / 我的角色', thFactory: '工厂', thLvType: '等级 / 类型', thDesc: '异常描述（点一行展开）',
+      thStatus: '状态', thStage: '最近节点', thStageTip: '有超期时显示超期最久的节点，否则显示下一个要到期的节点', thUpdated: '最近更新',
+      thPics: '跟进人', thProgress: '最近进展', thAct: '操作',
+      btnRemark: '备注', btnDetail: '详情', saveRemark: '保存备注', cancel: '取消',
+      remarkPh: '写下进展或需要对方配合的事项…', remarkEmpty: '备注不能为空', remarkTooLong: '备注最多 500 字', remarkAdded: '备注已添加',
+      fullDesc: '完整描述', recent: '最近进展', viewAll: '查看全部进展 / 备注（{0}）›',
+      newDot: '有新进展',
+      emptyEnteredBig: '还没有你录入的异常', emptyEnteredSub: '工厂遇到系统问题时，在「异常反馈」里提交，之后就能在这里看到处理进展。', goSubmit: '去提交异常',
+      emptyFollowBig: '目前没有分配给你跟进的异常', emptyFollowSub: '在跟进表里把你设为 ISD PIC 或 IE PIC 后，记录会出现在这里。',
+      emptyDoneBig: '都处理完了 \uD83D\uDC4D', emptyDoneSub: '分配给你的异常目前都已处理。', showDone: '取消「仅看未完成」',
+      emptyNewBig: '没有新进展', emptyNewSub: '别人更新了你录入的异常后，这里会出现红点提醒。',
+      emptyFilterBig: '这个筛选下没有记录', showAll: '查看全部记录',
+      notLogin: '登录后可查看「我的」',
+      closed: '异常已处理', unscheduled: '未排期', allDone: '节点全部完成', restUnscheduled: '剩余节点未排期',
+      over: '超期 {0} 天', today: '今天', tomorrow: '明天', inDays: '{0} 天后',
+      moreOver: '另有 <b>{0}</b> 个节点超期', next: '下一个 {0} {1}',
+      catTodo: '未开始', catGoing: '进行中', catDelay: '延期', catDone: '已完成', catSkip: '跳过',
+      noStatus: '（未设置）',
+      drDesc: '异常描述', drCreator: '录入人', drStatus: '状态', drMyRole: '我是 {0}',
+      drStages: '节点进度（有超期时标出超期最久的节点，否则标出下一个要到期的）', drNearest: '最近',
+      drOrderWarn: '⚠ 日期顺序可能有误：{0}，请确认。', drLater: '{0} {1} 晚于 {2} {3}',
+      drIsd: 'ISD PIC（可多选）', drIe: 'IE PIC（可多选）',
+      drRule: '「我跟进的」= 我的账号在 ISD PIC 或 IE PIC 里。PIC 只能从「用户管理」的账号里选，不能手写；可输入姓名、首字母或部门搜索。',
+      drReadonly: '你没有这条记录的编辑权限，只能查看。',
+      drRemarks: '备注（{0}）', drNoRemark: '还没有备注', drAddRemark: '添加备注', drTimeline: '进展记录', drNoHist: '暂无记录',
+      drClose: '关闭详情', drPickDate: '选择日期', drClearDate: '清除日期', drRawText: '原值「{0}」无法识别为日期，按未排期处理',
+      dateCleared: '已清除 {0} 日期', stageStatusSet: '{0} 状态已改为 {1}',
+      statusSet: '状态已改为 {0}',
+      picSearchPh: '输入姓名 / 首字母 / 部门搜索', picMorePh: '继续添加…', picNone: '未分配',
+      picNoMatch: '没有匹配「{0}」的用户。<br>PIC 不能手写，请先到「用户管理」添加该账号。', picAllAdded: '可选的用户都已添加',
+      picNoTyping: 'PIC 只能从列表里选，输入的文字没有保存', picNoTyping2: '没有匹配的用户，不能手写',
+      picLegacyWarn: '⚠ 旧数据里手写的「{0}」没有对应账号，不计入任何人的「我跟进的」。', picFixTo: '改为 {0}', picDropOld: '清除旧值', picReselect: '请从列表重新选择。',
+      picDropped: '已清除旧值', picYouOut: '你已不是这条的 PIC，它会从「我跟进的」移出', picYouIn: '已把你设为 {0}，这条会出现在「我跟进的」',
+      picRemove: '移除 {0}', picMe: '（我）', unknownUser: '（已删除用户）', picLegacyChip: '旧值未匹配账号：{0}',
+      picPopTitle: '{0} · 可多选',
+      railTip: '我跟进的、状态为 Wait for feedback 的数量（当前表格）',
+      dashTip: '当前表格全部 Wait for feedback 的数量',
+      migBtn: '旧数据迁移（PIC / 录入人）', migTitle: '旧数据迁移：PIC 与录入人',
+      migHint: '把旧的手写 PIC 文字按姓名匹配成账号，把缺少录入人 id 的旧记录按姓名补回账号。迁移不写编辑日志，不会触发「新进展」红点。范围：全部表格。',
+      migPic: 'PIC 待迁移：{0} 条记录（{1} 个字段）', migPicOk: '其中可完全匹配：{0} 个字段', migPicPart: '有未匹配姓名：{0} 个字段（未匹配部分标黄保留）',
+      migUnmatched: '未匹配的姓名：', migCreator: '缺少录入人 id：{0} 条，可按姓名补回：{1} 条',
+      migNothing: '没有需要迁移的数据。', migRun: '开始迁移', migDone: '迁移完成：PIC {0} 个字段，录入人 {1} 条',
+      migNeedDir: '用户目录还没加载完成，请稍后再试。',
+      fuCatLabel: '归类', playerLangTip: '切换中英文'
+    },
+    en: {
+      title: 'Mine', descFollow: 'Issues assigned to me (current board)', descEntered: 'Issues I submitted and their progress (current board)',
+      tabFollow: 'Following', tabEntered: 'Submitted', tabOpenTag: 'open only',
+      subNew: ' · <b>{0}</b> with updates', subNoNew: ' · no new updates',
+      subHot: ' · <b>{0}</b> milestone(s) due/overdue', subNoHot: ' · nothing due soon',
+      chipAll: 'All', chipNew: 'New updates', chipOpen: 'Open', chipDone: 'Resolved',
+      onlyOpen: 'Open only',
+      sortTip: 'Click a header to sort: descending → ascending → default', sortDesc: 'Descending', sortAsc: 'Ascending', sortDefault: 'Default order',
+      readAll: 'Mark all as read', readAllDone: 'All marked as read',
+      thNo: '#', thFactoryRole: 'Factory / My role', thFactory: 'Factory', thLvType: 'Level / Type', thDesc: 'Description (click row to expand)',
+      thStatus: 'Status', thStage: 'Key milestone', thStageTip: 'The most overdue milestone if any; otherwise the next one due', thUpdated: 'Updated',
+      thPics: 'PICs', thProgress: 'Latest progress', thAct: 'Actions',
+      btnRemark: 'Remark', btnDetail: 'Details', saveRemark: 'Save remark', cancel: 'Cancel',
+      remarkPh: 'Write progress or what you need from others…', remarkEmpty: 'Remark cannot be empty', remarkTooLong: 'Max 500 characters', remarkAdded: 'Remark added',
+      fullDesc: 'Full description', recent: 'Recent progress', viewAll: 'All progress / remarks ({0}) ›',
+      newDot: 'New updates',
+      emptyEnteredBig: 'You have not submitted any issue yet', emptyEnteredSub: 'Submit issues in "Feedback"; their progress will show up here.', goSubmit: 'Submit an issue',
+      emptyFollowBig: 'No issues assigned to you', emptyFollowSub: 'Records appear here once you are set as ISD PIC or IE PIC.',
+      emptyDoneBig: 'All done \uD83D\uDC4D', emptyDoneSub: 'All issues assigned to you are resolved.', showDone: 'Uncheck "Open only"',
+      emptyNewBig: 'No new updates', emptyNewSub: 'A red dot appears when others update issues you submitted.',
+      emptyFilterBig: 'No records under this filter', showAll: 'Show all',
+      notLogin: 'Log in to see "Mine"',
+      closed: 'Issue resolved', unscheduled: 'Not scheduled', allDone: 'All milestones done', restUnscheduled: 'Rest not scheduled',
+      over: '{0}d overdue', today: 'Today', tomorrow: 'Tomorrow', inDays: 'in {0}d',
+      moreOver: '<b>{0}</b> more overdue', next: 'Next {0} {1}',
+      catTodo: 'Not started', catGoing: 'In progress', catDelay: 'Delayed', catDone: 'Done', catSkip: 'Skipped',
+      noStatus: '(not set)',
+      drDesc: 'Description', drCreator: 'Submitted by', drStatus: 'Status', drMyRole: 'I am {0}',
+      drStages: 'Milestones (marks the most overdue one, otherwise the next one due)', drNearest: 'Key',
+      drOrderWarn: '⚠ Date order may be wrong: {0}. Please check.', drLater: '{0} {1} is later than {2} {3}',
+      drIsd: 'ISD PIC (multi-select)', drIe: 'IE PIC (multi-select)',
+      drRule: '"Following" = my account is in ISD PIC or IE PIC. PICs can only be chosen from accounts in User Admin; free text is not allowed. Search by name, initials or department.',
+      drReadonly: 'You have no edit permission on this record (read only).',
+      drRemarks: 'Remarks ({0})', drNoRemark: 'No remarks yet', drAddRemark: 'Add remark', drTimeline: 'Timeline', drNoHist: 'No records',
+      drClose: 'Close details', drPickDate: 'Pick date', drClearDate: 'Clear date', drRawText: 'Value "{0}" is not a date; treated as not scheduled',
+      dateCleared: '{0} date cleared', stageStatusSet: '{0} status set to {1}',
+      statusSet: 'Status set to {0}',
+      picSearchPh: 'Search name / initials / dept', picMorePh: 'Add more…', picNone: 'Not assigned',
+      picNoMatch: 'No user matches "{0}".<br>Free text is not allowed. Add the account in User Admin first.', picAllAdded: 'All available users are added',
+      picNoTyping: 'PICs must be picked from the list; typed text was not saved', picNoTyping2: 'No matching user; free text is not allowed',
+      picLegacyWarn: '⚠ Old free-text value "{0}" has no matching account and counts for nobody.', picFixTo: 'Change to {0}', picDropOld: 'Clear old value', picReselect: 'Please pick from the list.',
+      picDropped: 'Old value cleared', picYouOut: 'You are no longer a PIC; it will leave "Following"', picYouIn: 'You are now {0}; it will show in "Following"',
+      picRemove: 'Remove {0}', picMe: ' (me)', unknownUser: '(deleted user)', picLegacyChip: 'Unmatched old value: {0}',
+      picPopTitle: '{0} · multi-select',
+      railTip: 'Issues I follow with status Wait for feedback (current board)',
+      dashTip: 'All Wait for feedback issues on the current board',
+      migBtn: 'Migrate old data (PIC / submitter)', migTitle: 'Migrate old data: PIC & submitter',
+      migHint: 'Match old free-text PICs to accounts by name, and fill missing submitter ids by name. No edit log is written, so no red dots are triggered. Scope: all boards.',
+      migPic: 'PIC to migrate: {0} records ({1} fields)', migPicOk: 'Fully matched: {0} fields', migPicPart: 'With unmatched names: {0} fields (kept and highlighted)',
+      migUnmatched: 'Unmatched names: ', migCreator: 'Missing submitter id: {0}; can be filled by name: {1}',
+      migNothing: 'Nothing to migrate.', migRun: 'Start migration', migDone: 'Done: {0} PIC fields, {1} submitters',
+      migNeedDir: 'User directory is not loaded yet. Please try again later.',
+      fuCatLabel: 'Group', playerLangTip: 'Switch language'
+    }
+  };
+  function mt(k) {
+    var d = MI[lang] || MI.zh;
+    var v = d[k] != null ? d[k] : MI.zh[k];
+    if (v == null) return k;
+    for (var i = 1; i < arguments.length; i++) v = String(v).split('{' + (i - 1) + '}').join(arguments[i]);
+    return v;
+  }
+  I18N.zh.modMine = '我的';
+  I18N.en.modMine = 'Mine';
+  I18N.zh.migMenu = MI.zh.migBtn;
+  I18N.en.migMenu = MI.en.migBtn;
+  I18N.zh.playerLangTip = MI.zh.playerLangTip;
+  I18N.en.playerLangTip = MI.en.playerLangTip;
+
+  /* ---------- 账号目录 ---------- */
+  function mnUser(id) {
+    if (!id) return null;
+    var d = userDir()[id];
+    return d ? { id: id, name: d.name || '', dept: d.dept || '', status: d.status || '', role: d.role || '' } : null;
+  }
+  function mnUserName(id) { var u = mnUser(id); return u && u.name ? u.name : mt('unknownUser'); }
+  function mnAllUsers() {
+    var dir = userDir();
+    return Object.keys(dir).filter(function (id) { return dir[id] && dir[id].name; }).map(mnUser);
+  }
+  function mnActiveUsers() { return mnAllUsers().filter(function (u) { return u.status !== 'disabled'; }); }
+  function mnUid() { return (state.user && state.user.id) || ''; }
+
+  /* ---------- PIC 数据层 ---------- */
+  var PIC_FIELDS = ['isdPic', 'iePic'];
+  function picLabel(f) { return f === 'isdPic' ? 'ISD PIC' : 'IE PIC'; }
+  function picIds(fu, f) {
+    var v = fu && fu[f + 'Ids'];
+    return Array.isArray(v) ? v.filter(function (x) { return !!x; }) : [];
+  }
+  function picMigrated(fu, f) { return !!fu && Array.isArray(fu[f + 'Ids']); }
+  function picNormName(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function uniqPush(arr, v) { if (arr.indexOf(v) === -1) arr.push(v); return arr; }
+  // 旧手写文字 → { ids, legacy }：整名精确匹配 > 连续单词贪心匹配 > 唯一的单个名字（≥3 字母）
+  function picParseText(text) {
+    var out = { ids: [], legacy: '' };
+    text = String(text || '').trim();
+    if (!text) return out;
+    var users = mnAllUsers();
+    var byName = {}, byWord = {};
+    users.forEach(function (u) {
+      var n = picNormName(u.name);
+      byName[n] = byName[n] && byName[n] !== u.id ? '#dup' : u.id;
+      u.name.split(/\s+/).forEach(function (w) {
+        w = w.toLowerCase();
+        if (w.length < 3) return;
+        byWord[w] = byWord[w] && byWord[w] !== u.id ? '#dup' : u.id;
+      });
+    });
+    var rest = [];
+    text.split(/[,，;；、\/&+|\n]+|\s{2,}|\s+and\s+/i).forEach(function (tok) {
+      tok = tok.trim();
+      if (!tok) return;
+      var whole = byName[picNormName(tok)];
+      if (whole && whole !== '#dup') { uniqPush(out.ids, whole); return; }
+      var words = tok.split(/\s+/), i = 0, miss = [];
+      while (i < words.length) {
+        var hit = '', step = 0;
+        for (var j = words.length; j > i; j--) {
+          var id = byName[picNormName(words.slice(i, j).join(' '))];
+          if (id && id !== '#dup') { hit = id; step = j - i; break; }
+        }
+        if (!hit) {
+          var w1 = byWord[words[i].toLowerCase()];
+          if (w1 && w1 !== '#dup') { hit = w1; step = 1; }
+        }
+        if (hit) { uniqPush(out.ids, hit); i += step; }
+        else { miss.push(words[i]); i++; }
+      }
+      if (miss.length) rest.push(miss.join(' '));
+    });
+    out.legacy = rest.join(', ');
+    return out;
+  }
+  // 当前视图：已迁移读 id；未迁移的旧记录按姓名预览匹配（只用于显示，不计入「我跟进的」）
+  function picView(fu, f) {
+    fu = fu || {};
+    if (picMigrated(fu, f)) return { ids: picIds(fu, f), legacy: String(fu[f + 'Legacy'] || '').trim(), migrated: true };
+    var p = picParseText(fu[f]);
+    return { ids: p.ids, legacy: p.legacy, migrated: false };
+  }
+  function picTextOf(ids, legacy) {
+    var names = ids.map(mnUserName);
+    if (legacy) names.push(legacy);
+    return names.join(', ');
+  }
+  function picNameList(issue, f) {
+    var fu = (issue && issue.followUp) || {};
+    if (!picMigrated(fu, f)) { var raw = String(fu[f] || '').trim(); return raw ? [raw] : []; }
+    var v = picView(fu, f);
+    var names = v.ids.map(mnUserName);
+    if (v.legacy) names.push(v.legacy);
+    return names;
+  }
+  function picDisplayText(issue, f) { return picNameList(issue, f).join(', '); }
+  function picHas(issue, f, uid) { return !!uid && picIds((issue && issue.followUp) || {}, f).indexOf(uid) !== -1; }
+  function picMatchFilter(issue, f, val) {
+    var q = picNormName(val);
+    if (!q) return true;
+    var names = picNameList(issue, f);
+    if (names.some(function (n) { return picNormName(n) === q; })) return true;
+    return picNormName(names.join(', ')).indexOf(q) !== -1;
+  }
+  // 把字段整理成 id 形式（不写日志）：导入 / 迁移用
+  function picNormalizeFu(fu, f) {
+    var p = picParseText(fu[f]);
+    fu[f + 'Ids'] = p.ids;
+    if (p.legacy) fu[f + 'Legacy'] = p.legacy; else delete fu[f + 'Legacy'];
+    fu[f] = picTextOf(p.ids, p.legacy);
+    return p;
+  }
+  // 写入 PIC（写编辑日志）：dropLegacy = 同时清掉旧手写值
+  function picApply(issue, f, ids, dropLegacy) {
+    if (!issue) return;
+    var fu = issue.followUp = issue.followUp || {};
+    var v = picView(fu, f);
+    var before = issueSnapshot(issue);
+    var clean = [];
+    ids.forEach(function (x) { if (x) uniqPush(clean, x); });
+    var lg = dropLegacy ? '' : v.legacy;
+    fu[f + 'Ids'] = clean;
+    if (lg) fu[f + 'Legacy'] = lg; else delete fu[f + 'Legacy'];
+    fu[f] = picTextOf(clean, lg);
+    delete fu[f + '_html'];
+    issue.updatedAt = Date.now();
+    appendHistory(issue, before);
+    saveIssues();
+  }
+  // 多人同时改同一条的 PIC：按「我加了谁 / 删了谁」叠加到云端最新名单上（并集），不整体覆盖
+  function picRebaseFu(targetFu, mineFu, baseFu, remoteFu) {
+    var changed = false;
+    PIC_FIELDS.forEach(function (f) {
+      var k = f + 'Ids';
+      if (!mineFu || !Array.isArray(mineFu[k])) return;
+      var mine = mineFu[k], base = (baseFu && Array.isArray(baseFu[k])) ? baseFu[k] : [];
+      if (JSON.stringify(mine) === JSON.stringify(base)) return;
+      if (!remoteFu || !Array.isArray(remoteFu[k])) return;
+      var remote = remoteFu[k];
+      if (JSON.stringify(remote) === JSON.stringify(base)) return;   // 别人没动过：直接用我的
+      var add = mine.filter(function (x) { return base.indexOf(x) === -1; });
+      var del = base.filter(function (x) { return mine.indexOf(x) === -1; });
+      var res = remote.filter(function (x) { return del.indexOf(x) === -1; });
+      add.forEach(function (x) { uniqPush(res, x); });
+      targetFu[k] = res;
+      var lg = String(targetFu[f + 'Legacy'] || '').trim();
+      targetFu[f] = picTextOf(res, lg);
+      changed = true;
+    });
+    return changed;
+  }
+  function picRebeforePush(i, baseJson, patch) {
+    if (!patch.followUp || !Object.keys(patch.followUp).some(function (k) { return /PicIds$/.test(k); })) return Promise.resolve();
+    var base = {};
+    try { base = JSON.parse(baseJson || '{}') || {}; } catch (e) { base = {}; }
+    return cloudJson('/issues?id=eq.' + encodeURIComponent(i.id) + '&select=data').then(function (rows) {
+      var remote = rows && rows[0] && rows[0].data;
+      if (!remote) return;
+      var fu = i.followUp || {};
+      if (picRebaseFu(fu, fu, base.followUp || {}, remote.followUp || {})) {
+        PIC_FIELDS.forEach(function (f) {
+          if (patch.followUp[f + 'Ids'] !== undefined) {
+            patch.followUp[f + 'Ids'] = fu[f + 'Ids'];
+            patch.followUp[f] = fu[f];
+          }
+        });
+        writeIssuesToStorage();
+      }
+    }).catch(function () { /* 查不到就按原补丁提交 */ });
+  }
+
+  /* ---------- 跟进状态归类 ---------- */
+  var FU_CATS = ['todo', 'going', 'delay', 'done', 'skip'];
+  var FU_CAT_DEFAULT = { 'TBC': 'todo', 'On going': 'going', 'Done': 'done', 'Delay': 'delay', 'Stand by': 'todo', 'N/A': 'skip', 'Observing': 'going' };
+  function fuCatName(c) { return mt({ todo: 'catTodo', going: 'catGoing', delay: 'catDelay', done: 'catDone', skip: 'catSkip' }[c] || 'catTodo'); }
+  function fuStatusCat(name) {
+    if (!name) return 'todo';
+    for (var i = 0; i < state.fuStatuses.length; i++) {
+      var s = state.fuStatuses[i];
+      if (s.name === name) return FU_CATS.indexOf(s.cat) !== -1 ? s.cat : (FU_CAT_DEFAULT[name] || 'todo');
+    }
+    return FU_CAT_DEFAULT[name] || 'todo';
+  }
+
+  /* ---------- 节点 ---------- */
+  var MN_STAGES = [
+    ['ier', 'ieRequirement', 'ieReqStatus', 'IE Req', 'IE Requirement'],
+    ['fs', 'fsDate', 'fsStatus', 'FS', 'FS'],
+    ['dev', 'devDate', 'devStatus', 'DEV', 'DEV'],
+    ['ft', 'ftDate', 'ftStatus', 'FT', 'FT'],
+    ['ddl', 'deadline', 'deadlineStatus', 'Deadline', 'Deadline']
+  ];
+  function mnToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function mnStage(issue, sg, today) {
+    var fu = issue.followUp || {};
+    var raw = String(fu[sg[1]] == null ? '' : fu[sg[1]]).trim();
+    var o = parseDateLoose(raw);
+    var st = String(fu[sg[2]] || '');
+    var n = null;
+    if (o) n = Math.round((new Date(o.y, o.m - 1, o.d) - (today || mnToday())) / 86400000);
+    return { k: sg[0], df: sg[1], sf: sg[2], lab: sg[3], full: sg[4], raw: raw, o: o, ds: o ? fmtDateObj(o) : '', st: st, cat: fuStatusCat(st), n: n };
+  }
+  function mnStages(issue) { var td = mnToday(); return MN_STAGES.map(function (sg) { return mnStage(issue, sg, td); }); }
+  function mnShortD(o) { return o ? pad2(o.m) + '/' + pad2(o.d) : ''; }
+  function mnResolved(issue) { var st = getStatusById(issue.status); return !!(st && st.isResolvedLike); }
+  function mnTail(n) { return n < 0 ? mt('over', -n) : n === 0 ? mt('today') : n === 1 ? mt('tomorrow') : n <= 3 ? mt('inDays', n) : ''; }
+  // 关键节点：只看「有日期、未完成、未跳过」的节点。
+  // 有超期 → 显示超期最久的那个（例如 DEV 超期 7 天优先于 FT 超期 2 天）；没有超期 → 显示下一个要到期的。
+  function mnStageInfo(issue, stages) {
+    if (mnResolved(issue)) return { kind: 'closed' };
+    stages = stages || mnStages(issue);
+    var open = [], hasDate = false, allDone = true;
+    stages.forEach(function (s) {
+      if (s.cat === 'skip') return;
+      if (s.o) hasDate = true;
+      if (s.cat !== 'done') allDone = false;
+      if (s.o && s.cat !== 'done') open.push(s);
+    });
+    if (!open.length) return { kind: allDone && hasDate ? 'alldone' : !hasDate ? 'none' : 'unscheduled' };
+    var over = open.filter(function (x) { return x.n < 0; }).sort(function (a, b) { return a.n - b.n; });   // 超期最久的排最前
+    var up = open.filter(function (x) { return x.n >= 0; }).sort(function (a, b) { return a.n - b.n; });
+    var pick = over.length ? over[0] : up[0];
+    var next = over.length ? up[0] : up[1];
+    return { kind: 'stage', pick: pick, next: next || null, overCount: over.length, over: pick.n < 0, soon: pick.n >= 0 && pick.n <= 3 };
+  }
+  function mnHot(issue) { var i = mnStageInfo(issue); return i.kind === 'stage' && (i.over || i.soon); }
+  function mnStageTip(stages) {
+    return stages.map(function (s) {
+      return s.full + '：' + (s.o ? s.ds : (s.raw ? s.raw + ' / ' : '') + mt('unscheduled')) + '（' + (s.st || mt('noStatus')) + ' · ' + fuCatName(s.cat) + '）';
+    }).join('\n');
+  }
+  function mnTrack(stages, info) {
+    return '<div class="mn-track" aria-hidden="true">' + stages.map(function (s) {
+      var c = [];
+      if (s.cat === 'done') c.push('done');
+      else if (s.cat === 'skip') c.push('skip');
+      else if (!s.o) c.push('nodate');
+      else if (s.n < 0) c.push('over');
+      else if (s.cat === 'going' || s.cat === 'delay') c.push(s.cat);
+      if (info.kind === 'stage' && info.pick.k === s.k) c.push('pick');
+      return '<i class="' + c.join(' ') + '"></i>';
+    }).join('') + '</div>';
+  }
+  function mnStageCell(issue) {
+    var stages = mnStages(issue), info = mnStageInfo(issue, stages), main, sub = '';
+    if (info.kind === 'closed') main = '<span class="mn-ms-tail mn-muted">' + mt('closed') + '</span>';
+    else if (info.kind === 'none') main = '<span class="mn-ms-tail mn-muted">' + mt('unscheduled') + '</span>';
+    else if (info.kind === 'alldone') main = '<span class="mn-ms-tail mn-ok">' + mt('allDone') + '</span>';
+    else if (info.kind === 'unscheduled') main = '<span class="mn-ms-tail mn-muted">' + mt('restUnscheduled') + '</span>';
+    else {
+      var p = info.pick, warn = info.over || info.soon, tt = mnTail(p.n);
+      main = '<span class="mn-ms-tag' + (info.over ? ' over' : '') + '">' + p.lab + '</span>' +
+        '<span class="mn-ddl' + (warn ? ' warn' : '') + '">' + mnShortD(p.o) + '</span>' +
+        (tt ? '<span class="mn-ms-tail' + (warn ? ' warn' : '') + '">' + tt + '</span>' : '');
+      if (info.overCount > 1) sub = mt('moreOver', info.overCount - 1);
+      else if (info.next) sub = mt('next', info.next.lab, mnShortD(info.next.o));
+    }
+    return '<div class="mn-ms-cell" title="' + escapeHtml(mnStageTip(stages)) + '"><div class="mn-ms-main">' + main + '</div>' + mnTrack(stages, info) +
+      (sub ? '<div class="mn-ms-sub">' + sub + '</div>' : '') + '</div>';
+  }
+  function mnStrip(issue) {
+    var stages = mnStages(issue), info = mnStageInfo(issue, stages), closed = mnResolved(issue);
+    return '<div class="mn-strip">' + stages.map(function (s) {
+      var c = ['mn-box'];
+      if (s.cat === 'done') c.push('done'); else if (s.cat === 'skip') c.push('skip');
+      else if (s.o && s.n < 0 && !closed) c.push('over'); else if (s.cat === 'going' || s.cat === 'delay') c.push(s.cat);
+      var isPick = info.kind === 'stage' && info.pick.k === s.k;
+      if (isPick) c.push('pick');
+      var tt = s.o && s.cat !== 'done' && s.cat !== 'skip' && !closed ? mnTail(s.n) : '';
+      return '<div class="' + c.join(' ') + '"><div class="lb">' + s.full + (isPick ? '<span class="now">' + mt('drNearest') + '</span>' : '') + '</div>' +
+        '<div class="dt">' + (s.o ? escapeHtml(s.ds) : '<span class="mn-muted">' + mt('unscheduled') + '</span>') + '</div>' +
+        '<div class="ss">' + escapeHtml(s.st || mt('noStatus')) + (tt ? ' · ' + tt : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- 列表数据 + 用户偏好（按账号记住上次的标签 / 勾选 / 筛选 / 排序） ---------- */
+  var mn = { tab: '', chip: 'all', onlyOpen: false, sort: { follow: null, entered: null }, open: {}, remark: '', drawer: '', uidInit: '' };
+  var MN_PREF_KEY = 'feedback-issues-mine-prefs:';
+  var MN_SEEN_KEY = 'feedback-issues-mine-seen:';
+  function mnRole() { return currentRole(); }
+  function mnIsVisitor() { return mnRole() === 'visitor'; }
+  function mnSavePrefs() {
+    var me = mnUid();
+    if (!me) return;
+    try {
+      localStorage.setItem(MN_PREF_KEY + me, JSON.stringify({ tab: mn.tab, chip: mn.chip, onlyOpen: mn.onlyOpen, sort: mn.sort }));
+    } catch (e) {}
+  }
+  function mnMyRole(issue) {
+    var me = mnUid();
+    var a = picHas(issue, 'isdPic', me), b = picHas(issue, 'iePic', me);
+    return a && b ? 'ISD + IE PIC' : a ? 'ISD PIC' : b ? 'IE PIC' : '';
+  }
+  function mnEnteredList() { var me = mnUid(); return me ? boardIssues().filter(function (i) { return i.createdById === me; }) : []; }
+  function mnFollowAll() { if (!mnUid() || mnIsVisitor()) return []; return boardIssues().filter(function (i) { return !!mnMyRole(i); }); }
+  // 「我跟进的」列表与卡片数字都跟随「仅看未完成」勾选
+  function mnFollowList() { var a = mnFollowAll(); return mn.onlyOpen ? a.filter(function (r) { return !mnResolved(r); }) : a; }
+  function mnLastHist(issue) {
+    var hs = issue.history || [], last = null;
+    hs.forEach(function (e) { if (e && e.t && (!last || e.t >= last.t)) last = e; });
+    return last;
+  }
+  function mnUpdatedAt(issue) {
+    var h = mnLastHist(issue);
+    return Math.max(issue.updatedAt || 0, issue.createdAt || 0, h ? h.t : 0);
+  }
+  function mnSeenStore() {
+    var key = MN_SEEN_KEY + mnUid() + ':' + ACTIVE_BOARD;
+    var v = load(key, null);
+    if (!v || typeof v !== 'object' || !v.base) {
+      v = { base: Date.now(), ids: {} };       // 第一次打开：以当前时间为基线，旧改动不算新进展
+      try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+    }
+    if (!v.ids || typeof v.ids !== 'object') v.ids = {};
+    return { key: key, v: v };
+  }
+  function mnHasNew(issue) {
+    var h = mnLastHist(issue);
+    if (!h) return false;
+    var me = mnUid();
+    if (h.byId && h.byId === me) return false;
+    if (!h.byId && state.user && h.byName && h.byName === state.user.name) return false;
+    var s = mnSeenStore().v;
+    return h.t > (s.ids[issue.id] || s.base);
+  }
+  function mnMarkSeen(ids) {
+    if (!mnUid()) return;
+    var s = mnSeenStore(), now = Date.now();
+    ids.forEach(function (id) { s.v.ids[id] = now; });
+    var alive = {};
+    boardIssues().forEach(function (i) { alive[i.id] = 1; });
+    Object.keys(s.v.ids).forEach(function (id) { if (!alive[id]) delete s.v.ids[id]; });
+    try { localStorage.setItem(s.key, JSON.stringify(s.v)); } catch (e) {}
+  }
+  function mnInitTab() {
+    var me = mnUid();
+    if (mn.uidInit === me) return;
+    mn.uidInit = me;
+    var p = load(MN_PREF_KEY + me, null) || {};
+    // 兼容上一版只保存了标签的键
+    if (!p.tab) { try { p.tab = localStorage.getItem('feedback-issues-mine-tab:' + me) || ''; } catch (e) {} }
+    mn.tab = mnIsVisitor() ? 'entered' : (p.tab === 'entered' ? 'entered' : 'follow');
+    mn.onlyOpen = !!p.onlyOpen;
+    mn.chip = ['all', 'new', 'open', 'done'].indexOf(p.chip) !== -1 ? p.chip : 'all';
+    var srt = p.sort || {};
+    mn.sort = { follow: mnValidSort(srt.follow, 'follow'), entered: mnValidSort(srt.entered, 'entered') };
+    mn.open = {}; mn.remark = '';
+  }
+  function mnSetTab(tab) {
+    if (tab === mn.tab) return;
+    if (tab === 'follow' && mnIsVisitor()) return;
+    mn.tab = tab; mn.open = {}; mn.remark = '';
+    mnSavePrefs();
+    renderMine();
+  }
+  // 「我录入的」保留原筛选；「我跟进的」只剩「仅看未完成」勾选
+  function mnChips() {
+    return [
+      ['all', mt('chipAll'), function () { return true; }],
+      ['new', mt('chipNew'), mnHasNew],
+      ['open', mt('chipOpen'), function (r) { return !mnResolved(r); }],
+      ['done', mt('chipDone'), mnResolved]
+    ];
+  }
+  function mnSource() { return mn.tab === 'follow' ? mnFollowList() : mnEnteredList(); }
+
+  /* ---------- 表头排序：降序 → 升序 → 默认 ---------- */
+  var MN_LV = { high: 3, medium: 2, low: 1 };
+  function mnStatusRank(r) {
+    var list = sortedStatuses();
+    for (var i = 0; i < list.length; i++) if (list[i].id === r.status) return i;
+    return null;
+  }
+  function mnTypeText(r) { var tp = r.typeId ? getTypeById(r.typeId) : null; return tp ? typeName(tp) : ''; }
+  // 每列按实际值取排序键：数字或文字；空值返回 null（无论升降序都排最后）
+  var MN_COLS = {
+    follow: [
+      { k: 'no' },
+      { k: 'factory', v: function (r) { return r.customer || ''; } },
+      { k: 'lvtype', v: function (r) { return MN_LV[r.level] || null; }, v2: mnTypeText },
+      { k: 'desc', v: function (r) { return String(descDisplay(r) || '').trim(); } },
+      { k: 'status', v: mnStatusRank },
+      { k: 'stage', v: function (r) { var i = mnStageInfo(r); return i.kind === 'stage' ? i.pick.n : null; } },
+      { k: 'updated', v: mnUpdatedAt },
+      { k: 'act' }
+    ],
+    entered: [
+      { k: 'no' },
+      { k: 'factory', v: function (r) { return r.customer || ''; } },
+      { k: 'lvtype', v: function (r) { return MN_LV[r.level] || null; }, v2: mnTypeText },
+      { k: 'desc', v: function (r) { return String(descDisplay(r) || '').trim(); } },
+      { k: 'status', v: mnStatusRank },
+      { k: 'pics', v: function (r) { return picNameList(r, 'isdPic').concat(picNameList(r, 'iePic')).join(', '); } },
+      { k: 'progress', v: function (r) { var h = mnLastHist(r); return h ? h.t : null; } },
+      { k: 'act' }
+    ]
+  };
+  function mnColDef(tab, k) { return (MN_COLS[tab] || []).filter(function (c) { return c.k === k && c.v; })[0] || null; }
+  function mnValidSort(s, tab) {
+    return s && mnColDef(tab, s.k) && (s.dir === 'desc' || s.dir === 'asc') ? { k: s.k, dir: s.dir } : null;
+  }
+  function mnCmpVal(a, b) {
+    var ea = a == null || a === '', eb = b == null || b === '';
+    if (ea || eb) return ea && eb ? 0 : ea ? 1 : -1;
+    if (typeof a === 'number' && typeof b === 'number') return a - b;
+    return String(a).localeCompare(String(b), lang === 'en' ? 'en' : 'zh-CN', { numeric: true, sensitivity: 'base' });
+  }
+  function mnDefaultSort(a) {
+    if (mn.tab === 'follow') {
+      var rank = function (r) {
+        var i = mnStageInfo(r);
+        if (i.kind === 'stage') return [0, i.pick.n];
+        if (i.kind === 'closed') return [3, 0];
+        return [i.kind === 'alldone' ? 2 : 1, 0];
+      };
+      a.sort(function (x, y) {
+        var rx = rank(x), ry = rank(y);
+        if (rx[0] !== ry[0]) return rx[0] - ry[0];
+        if (rx[1] !== ry[1]) return rx[1] - ry[1];
+        return mnUpdatedAt(y) - mnUpdatedAt(x);
+      });
+    } else {
+      a.sort(function (x, y) { return mnUpdatedAt(y) - mnUpdatedAt(x); });
+    }
+    return a;
+  }
+  function mnSorted(list) {
+    var a = mnDefaultSort(list.slice());
+    var s = mn.sort[mn.tab], col = s && mnColDef(mn.tab, s.k);
+    if (!col) return a;
+    var sign = s.dir === 'desc' ? -1 : 1;
+    var keyed = a.map(function (r, i) { return { r: r, i: i, v: col.v(r), v2: col.v2 ? col.v2(r) : null }; });
+    keyed.sort(function (x, y) {
+      var ex = x.v == null || x.v === '', ey = y.v == null || y.v === '';
+      if (ex || ey) { if (ex !== ey) return ex ? 1 : -1; }          // 空值固定在最后
+      else { var c = mnCmpVal(x.v, y.v); if (c) return sign * c; }
+      if (col.v2) { var c2 = mnCmpVal(x.v2, y.v2); if (c2) return sign * c2; }
+      return x.i - y.i;                                             // 同值保持默认顺序
+    });
+    return keyed.map(function (x) { return x.r; });
+  }
+  function mnCycleSort(k) {
+    if (!mnColDef(mn.tab, k)) return;
+    var s = mn.sort[mn.tab];
+    if (!s || s.k !== k) mn.sort[mn.tab] = { k: k, dir: 'desc' };
+    else if (s.dir === 'desc') mn.sort[mn.tab] = { k: k, dir: 'asc' };
+    else mn.sort[mn.tab] = null;
+    mnSavePrefs();
+    renderMine();
+    var b = document.querySelector('#mine-view .mn-th-btn[data-mn-sort="' + k + '"]');
+    if (b) b.focus();
+    var ns = mn.sort[mn.tab];
+    toast(ns ? mt(ns.dir === 'desc' ? 'sortDesc' : 'sortAsc') : mt('sortDefault'));
+  }
+  function mnVisible() {
+    var src = mnSource();
+    if (mn.tab === 'entered') {
+      var c = mnChips().filter(function (x) { return x[0] === mn.chip; })[0];
+      if (c) src = src.filter(c[2]);
+    }
+    return mnSorted(src);
+  }
+
+  /* ---------- 渲染 ---------- */
+  function mnLvBadge(i) {
+    return '<span class="badge level-' + escapeHtml(i.level || 'low') + '">' + t(i.level === 'low' ? 'levelLow' : i.level === 'medium' ? 'levelMedium' : 'levelHigh') + '</span>';
+  }
+  function mnTypeBadge(i) {
+    var tp = i.typeId ? getTypeById(i.typeId) : null;
+    return tp ? '<span class="badge" style="background:' + hexA(tp.color, 0.15) + ';color:' + tp.color + ';border-color:' + hexA(tp.color, 0.3) + '">' + escapeHtml(typeName(tp)) + '</span>' : '';
+  }
+  function mnStatusBadge(i) {
+    var st = getStatusById(i.status) || state.statuses[0];
+    return st ? '<span class="badge" style="background:' + hexA(st.color, 0.15) + ';color:' + st.color + ';border-color:' + hexA(st.color, 0.35) + '">' + escapeHtml(statusName(st)) + '</span>' : '';
+  }
+  function mnStatusCtl(i, attr) {
+    if (!canEditIssue(i.id)) return mnStatusBadge(i);
+    var st = getStatusById(i.status) || state.statuses[0];
+    var c = st ? st.color : '#64748b';
+    return '<select class="mn-st-sel" ' + attr + '="' + escapeHtml(i.id) + '" aria-label="' + escapeHtml(mt('thStatus')) + '" style="color:' + c + ';border-color:' + hexA(c, 0.45) + ';background:' + hexA(c, 0.08) + '">' +
+      sortedStatuses().map(function (s) {
+        return '<option value="' + escapeHtml(s.id) + '"' + (s.id === i.status ? ' selected' : '') + '>' + escapeHtml(statusName(s)) + '</option>';
+      }).join('') + '</select>';
+  }
+  function picChipsHtml(issue, f) {
+    var v = picView((issue && issue.followUp) || {}, f), me = mnUid();
+    var html = v.ids.map(function (id) {
+      var u = mnUser(id);
+      return '<span class="mn-pchip' + (id === me ? ' me' : '') + (u && u.status === 'disabled' ? ' off' : '') + '" title="' + escapeHtml(u ? u.name + (u.dept ? ' · ' + u.dept : '') : mt('unknownUser')) + '">' + escapeHtml(u ? u.name : mt('unknownUser')) + '</span>';
+    }).join('');
+    if (v.legacy) html += '<span class="mn-pchip legacy" title="' + escapeHtml(mt('picLegacyChip', v.legacy)) + '">⚠ ' + escapeHtml(v.legacy) + '</span>';
+    return html || '<span class="mn-muted">—</span>';
+  }
+  function mnPicsCell(issue) {
+    return '<div class="mn-pics"><div><span class="lab">ISD</span>' + picChipsHtml(issue, 'isdPic') + '</div>' +
+      '<div><span class="lab">IE</span>' + picChipsHtml(issue, 'iePic') + '</div></div>';
+  }
+  function mnHistLine(e) {
+    var s = histOpSummary(e) || '';
+    return '<b>' + escapeHtml(histActor(e) || '—') + '</b> <span class="mn-muted">' + escapeHtml(formatTime(e.t)) + '</span><br>' + escapeHtml(s);
+  }
+  function mnHeadHtml() {
+    var en = mnEnteredList(), fo = mnFollowList(), follow = mn.tab === 'follow';
+    var enNew = en.filter(mnHasNew).length, foHot = fo.filter(mnHot).length;
+    var duo = '<div class="mn-duo" role="tablist" aria-label="' + escapeHtml(mt('title')) + '">' +
+      (mnIsVisitor() ? '' :
+        '<button type="button" role="tab" data-mn-tab="follow" class="' + (follow ? 'on' : '') + '" aria-selected="' + follow + '"><div class="k">' + mt('tabFollow') +
+        (mn.onlyOpen ? '<em>' + mt('tabOpenTag') + '</em>' : '') + '</div>' +
+        '<div class="v">' + fo.length + '<small>' + (foHot ? mt('subHot', foHot) : mt('subNoHot')) + '</small></div></button>') +
+      '<button type="button" role="tab" data-mn-tab="entered" class="' + (!follow ? 'on' : '') + '" aria-selected="' + !follow + '"><div class="k">' + mt('tabEntered') + '</div>' +
+      '<div class="v">' + en.length + '<small>' + (enNew ? mt('subNew', enNew) : mt('subNoNew')) + '</small></div></button></div>';
+    return '<div class="mn-hd"><div class="l"><h2>' + mt('title') + '</h2><span class="desc">' + (follow ? mt('descFollow') : mt('descEntered')) + '</span></div>' + duo + '</div>';
+  }
+  function mnToolbarHtml() {
+    var left, extra = '';
+    if (mn.tab === 'follow') {
+      var all = mnFollowAll(), openN = all.filter(function (r) { return !mnResolved(r); }).length;
+      left = '<label class="mn-check"><input type="checkbox" id="mn-only-open"' + (mn.onlyOpen ? ' checked' : '') + '>' +
+        escapeHtml(mt('onlyOpen')) + ' <em>' + openN + ' / ' + all.length + '</em></label>';
+    } else {
+      var src = mnSource();
+      left = mnChips().map(function (c) {
+        var n = src.filter(c[2]).length, on = mn.chip === c[0];
+        return '<button type="button" class="mn-chip' + (on ? ' on' : '') + '" data-mn-chip="' + c[0] + '" aria-pressed="' + on + '">' + escapeHtml(c[1]) + '<em>' + n + '</em></button>';
+      }).join('');
+      if (src.filter(mnHasNew).length) extra = '<button type="button" class="mn-link" data-mn-act="readall">' + mt('readAll') + '</button>';
+    }
+    return '<div class="mn-toolbar"><div class="mn-chips" role="group">' + left + '</div><div class="mn-tool-r">' + extra + '</div></div>';
+  }
+  var MN_CARET = '<svg class="mn-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  function mnRowHtml(r, idx) {
+    var follow = mn.tab === 'follow', open = !!mn.open[r.id], id = escapeHtml(r.id);
+    var desc = descDisplay(r) || '';
+    var cells = '<td class="mn-seq">' + (idx + 1) + '</td>' +
+      '<td class="mn-cust">' + (!follow && mnHasNew(r) ? '<span class="mn-newdot" title="' + escapeHtml(mt('newDot')) + '"></span>' : '') + escapeHtml(r.customer || '') +
+        (follow ? '<div style="margin-top:4px"><span class="mn-role">' + mnMyRole(r) + '</span></div>' : '') + '</td>' +
+      '<td><div class="mn-stack">' + mnLvBadge(r) + mnTypeBadge(r) + '</div></td>' +
+      '<td class="mn-desc"><div class="mn-desc-line">' + MN_CARET + '<span class="tx">' + escapeHtml(desc.split('\n')[0]) + '</span></div></td>' +
+      '<td>' + mnStatusCtl(r, 'data-mn-st') + '</td>';
+    if (follow) {
+      cells += '<td>' + mnStageCell(r) + '</td><td class="mn-muted" style="white-space:nowrap">' + escapeHtml(formatTime(mnUpdatedAt(r))) + '</td>';
+    } else {
+      var h = mnLastHist(r);
+      cells += '<td>' + mnPicsCell(r) + '</td>' +
+        '<td class="mn-progress">' + (h ? '<span class="who">' + escapeHtml(histActor(h) || '—') + '</span> <span class="mn-muted">' + escapeHtml(formatTime(h.t)) + '</span><span class="what">' + escapeHtml(histOpSummary(h)) + '</span>' : '<span class="mn-muted">—</span>') + '</td>';
+    }
+    cells += '<td><div class="mn-acts">' + (canEditIssue(r.id) ? '<button type="button" class="btn btn-sm" data-mn-act="remark" data-id="' + id + '">' + mt('btnRemark') + '</button>' : '') +
+      '<button type="button" class="btn btn-sm btn-primary" data-mn-act="detail" data-id="' + id + '">' + mt('btnDetail') + '</button></div></td>';
+    var html = '<tr class="mn-row' + (open ? ' open' : '') + '" data-mn-id="' + id + '" aria-expanded="' + open + '" tabindex="0">' + cells + '</tr>';
+    if (open) {
+      var recent = (r.history || []).slice().sort(function (a, b) { return b.t - a.t; }).slice(0, 3).map(function (e) { return '<li>' + mnHistLine(e) + '</li>'; }).join('');
+      html += '<tr class="mn-xrow"><td colspan="8"><div class="mn-xbox">' +
+        '<div><h4>' + mt('fullDesc') + '</h4><div class="full">' + escapeHtml(desc) + '</div>' +
+        '<h4 style="margin-top:10px">' + mt('thPics') + '</h4>' + mnPicsCell(r) + '</div>' +
+        '<div><h4>' + mt('recent') + '</h4><ul class="mn-prog">' + (recent || '<li class="mn-muted">' + mt('drNoHist') + '</li>') + '</ul>' +
+        '<div style="margin-top:8px"><button type="button" class="mn-link" data-mn-act="detail" data-id="' + id + '">' + mt('viewAll', (r.remarks || []).length) + '</button></div></div>' +
+        '</div>' + mnStrip(r) + '</td></tr>';
+    }
+    if (mn.remark === r.id) {
+      html += '<tr class="mn-xrow"><td colspan="8"><div class="mn-remark-box">' +
+        '<textarea id="mn-rm-inline" data-id="' + id + '" maxlength="500" placeholder="' + escapeHtml(mt('remarkPh')) + '" aria-label="' + escapeHtml(mt('drAddRemark')) + '"></textarea>' +
+        '<div style="display:flex;gap:6px"><button type="button" class="btn btn-sm btn-primary" data-mn-act="rm-save" data-id="' + id + '">' + mt('saveRemark') + '</button>' +
+        '<button type="button" class="btn btn-sm" data-mn-act="rm-cancel">' + mt('cancel') + '</button></div></div></td></tr>';
+    }
+    return html;
+  }
+  function mnTh(k, label, tip) {
+    var s = mn.sort[mn.tab];
+    if (!mnColDef(mn.tab, k)) return '<th' + (tip ? ' title="' + escapeHtml(tip) + '"' : '') + '><span>' + label + '</span></th>';
+    var on = s && s.k === k, dir = on ? s.dir : '';
+    var ar = dir === 'desc' ? '↓' : dir === 'asc' ? '↑' : '↕';
+    var aria = dir === 'desc' ? 'descending' : dir === 'asc' ? 'ascending' : 'none';
+    var title = (tip ? tip + '\n' : '') + mt('sortTip') + (on ? '\n' + mt(dir === 'desc' ? 'sortDesc' : 'sortAsc') : '');
+    return '<th aria-sort="' + aria + '"><button type="button" class="mn-th-btn' + (on ? ' on' : '') + '" data-mn-sort="' + k + '" title="' + escapeHtml(title) + '">' +
+      label + '<span class="ar" aria-hidden="true">' + ar + '</span></button></th>';
+  }
+  function mnTableHtml(list) {
+    var follow = mn.tab === 'follow';
+    var head = follow
+      ? mnTh('no', mt('thNo')) + mnTh('factory', mt('thFactoryRole')) + mnTh('lvtype', mt('thLvType')) + mnTh('desc', mt('thDesc')) +
+        mnTh('status', mt('thStatus')) + mnTh('stage', mt('thStage'), mt('thStageTip')) + mnTh('updated', mt('thUpdated')) + mnTh('act', mt('thAct'))
+      : mnTh('no', mt('thNo')) + mnTh('factory', mt('thFactory')) + mnTh('lvtype', mt('thLvType')) + mnTh('desc', mt('thDesc')) +
+        mnTh('status', mt('thStatus')) + mnTh('pics', mt('thPics')) + mnTh('progress', mt('thProgress')) + mnTh('act', mt('thAct'));
+    return '<div class="mn-tbl-wrap"><table class="mn-table"><thead><tr>' + head + '</tr></thead><tbody>' + list.map(mnRowHtml).join('') + '</tbody></table></div>';
+  }
+  function mnEmptyHtml() {
+    var box = function (big, sub, btn) {
+      return '<div class="mn-empty"><div class="big">' + big + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (btn || '') + '</div>';
+    };
+    var showAll = '<button type="button" class="btn btn-sm" data-mn-act="show-all">' + mt('showAll') + '</button>';
+    if (mn.tab === 'follow') {
+      if (!mnFollowAll().length) return box(mt('emptyFollowBig'), mt('emptyFollowSub'));
+      return box(mt('emptyDoneBig'), mt('emptyDoneSub'), '<button type="button" class="btn btn-sm" data-mn-act="show-done">' + mt('showDone') + '</button>');
+    }
+    if (!mnEnteredList().length)
+      return box(mt('emptyEnteredBig'), mt('emptyEnteredSub'), '<button type="button" class="btn btn-sm btn-primary" data-mn-act="go-submit">' + mt('goSubmit') + '</button>');
+    if (mn.chip === 'new') return box(mt('emptyNewBig'), mt('emptyNewSub'), showAll);
+    return box(mt('emptyFilterBig'), '', showAll);
+  }
+  function mnRailBadge() {
+    var btn = document.querySelector('.rail-item[data-mod="mine"]');
+    if (!btn) return;
+    var n = mnFollowAll().filter(function (i) { return i.status === 'wait-feedback'; }).length;
+    var b = btn.querySelector('.rail-badge');
+    if (n > 0) {
+      if (!b) { b = document.createElement('span'); b.className = 'rail-badge'; btn.appendChild(b); }
+      b.textContent = n > 99 ? '99+' : String(n);
+      b.title = mt('railTip');
+    } else if (b) b.remove();
+    btn.title = n > 0 ? mt('railTip') + '：' + n : '';
+    var dash = document.querySelector('.rail-item[data-mod="dashboard"] .rail-badge');
+    if (dash) dash.title = mt('dashTip');
+  }
+  function mnActive() { var m = document.getElementById('mod-mine'); return !!(m && m.classList.contains('active')); }
+  function renderMine() {
+    if (state.user) mnInitTab();
+    mnRailBadge();
+    if (!mnActive()) return;
+    var view = document.getElementById('mine-view');
+    if (!view) return;
+    if (!state.user) { view.innerHTML = '<div class="mn-empty"><div class="big">' + mt('notLogin') + '</div></div>'; return; }
+    if (mnIsVisitor() && mn.tab === 'follow') mn.tab = 'entered';
+    // 重绘前保住行内备注草稿与焦点
+    var ta = document.getElementById('mn-rm-inline');
+    var draft = ta ? ta.value : '', hadFocus = ta && document.activeElement === ta;
+    var list = mnVisible();
+    view.innerHTML = mnHeadHtml() + mnToolbarHtml() + (list.length ? mnTableHtml(list) : mnEmptyHtml());
+    var ta2 = document.getElementById('mn-rm-inline');
+    if (ta2) { ta2.value = draft; if (hadFocus || !draft) ta2.focus(); }
+    if (mn.drawer && !mnDrawerBusy()) mnRenderDrawer();
+  }
+  function mnFlash(id) {
+    var row = document.querySelector('#mine-view tr.mn-row[data-mn-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    if (row) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
+  }
+
+  /* ---------- 写操作（全部复用 Index 现有规则与日志） ---------- */
+  function mnIssue(id) { for (var i = 0; i < state.issues.length; i++) if (state.issues[i].id === id) return state.issues[i]; return null; }
+  function mnSetStatus(issue, v) {
+    if (!issue || issue.status === v) return;
+    if (!canEditIssue(issue.id)) { toast(t('userNoPermission')); return; }
+    var old = issue.status, before = issueSnapshot(issue);
+    issue.status = v;
+    issue.statusUpdatedAt = Date.now();
+    issue.updatedAt = Date.now();
+    appendHistory(issue, before);
+    saveIssues();
+    onWaitStatusChanged(issue.id, old, v);
+    var st = getStatusById(v);
+    toast(mt('statusSet', st ? statusName(st) : v));
+  }
+  function mnAddRemark(issue, txt) {
+    if (!issue) return false;
+    if (!canEditIssue(issue.id)) { toast(t('userNoPermission')); return false; }
+    txt = String(txt || '').trim();
+    if (!txt) { toast(mt('remarkEmpty')); return false; }
+    if (txt.length > 500) { toast(mt('remarkTooLong')); return false; }
+    var ra = actorInfo();
+    issue.remarks = issue.remarks || [];
+    issue.remarks.push({ id: uid(), content: txt, createdAt: Date.now(), by: actorText(ra), byId: ra.id, byName: ra.name, byDept: ra.dept });
+    appendOp(issue, 'remark-add', txt);
+    issue.updatedAt = Date.now();
+    saveIssues();
+    toast(mt('remarkAdded'));
+    return true;
+  }
+  function mnSetFu(issue, field, val) {
+    if (!issue || !canEditIssue(issue.id)) { toast(t('userNoPermission')); return; }
+    issue.followUp = issue.followUp || {};
+    if (String(issue.followUp[field] || '') === String(val || '')) return;
+    var before = issueSnapshot(issue);
+    issue.followUp[field] = val;
+    delete issue.followUp[field + '_html'];
+    issue.updatedAt = Date.now();
+    appendHistory(issue, before);
+    saveIssues();
+  }
+  // 改节点日期：沿用跟进表规则——已有日期被修改必须填写原因，写入变更记录
+  function mnPickStageDate(anchor, issue, field) {
+    if (!issue || !canEditIssue(issue.id)) { toast(t('userNoPermission')); return; }
+    var raw = String((issue.followUp || {})[field] || '').trim();
+    openDatePicker(anchor, raw, function (picked) {
+      if (!picked) return;
+      var idx = state.issues.indexOf(issue);
+      if (idx === -1) return;
+      var oldParsed = parseDateLoose(raw);
+      var done = function () { mnAfterWrite(issue.id); };
+      if (oldParsed && picked !== fmtDateObj(oldParsed)) {
+        askDateReason(fmtDateObj(oldParsed), picked, function (reason) {
+          if (reason) { applyFuDate(idx, field, picked, reason, null); done(); }
+        });
+      } else if (picked !== raw) {
+        applyFuDate(idx, field, picked, '', null);
+        done();
+      }
+    });
+  }
+  function mnAfterWrite(id) {
+    renderStats();
+    renderMine();
+    if (mn.drawer) mnRenderDrawer();
+    if (id) mnFlash(id);
+  }
+
+  /* ---------- 右侧详情抽屉 ---------- */
+  var mnLastFocus = null;
+  function mnDrawerEl() { return document.getElementById('mine-drawer'); }
+  function mnDrawerBusy() {
+    var d = mnDrawerEl();
+    if (!d || !mn.drawer) return false;
+    var a = document.activeElement;
+    if (a && d.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type === 'text'))) return true;
+    var ta = document.getElementById('mn-dr-rm');
+    if (ta && ta.value.trim()) return true;
+    return !!document.querySelector('.fu-calpop') || !!document.querySelector('#date-reason-input');
+  }
+  function mnOpenDrawer(id) {
+    mn.drawer = id;
+    mnMarkSeen([id]);
+    mnLastFocus = document.activeElement;
+    mnRenderDrawer();
+    var d = mnDrawerEl();
+    d.classList.add('show');
+    d.setAttribute('aria-hidden', 'false');
+    document.getElementById('mine-dr-mask').classList.add('show');
+    setTimeout(function () { var x = document.getElementById('mine-dr-x'); if (x) x.focus(); }, 50);
+    renderMine();
+    cloudPollRefresh();
+  }
+  function mnCloseDrawer() {
+    if (!mn.drawer) return;
+    mn.drawer = '';
+    picPopClose();
+    var d = mnDrawerEl();
+    d.classList.remove('show');
+    d.setAttribute('aria-hidden', 'true');
+    document.getElementById('mine-dr-mask').classList.remove('show');
+    renderMine();
+    cloudPollRefresh();
+    if (mnLastFocus && document.body.contains(mnLastFocus)) mnLastFocus.focus();
+  }
+  function mnCloseDrawerSilent() {
+    var d = mnDrawerEl();
+    if (!d) return;
+    d.classList.remove('show');
+    d.setAttribute('aria-hidden', 'true');
+    document.getElementById('mine-dr-mask').classList.remove('show');
+    cloudPollRefresh();
+  }
+  function mnRenderDrawer() {
+    var r = mnIssue(mn.drawer);
+    var bd = document.getElementById('mine-dr-bd');
+    if (!r || (r.boardId || DEFAULT_BOARD_ID) !== ACTIVE_BOARD) { if (mn.drawer) { mn.drawer = ''; mnCloseDrawerSilent(); } return; }
+    var edit = canEditIssue(r.id);
+    document.getElementById('mine-dr-title').textContent = r.customer || '';
+    var stages = mnStages(r), info = mnStageInfo(r, stages), closed = mnResolved(r);
+    var rows = stages.map(function (s) {
+      var isPick = info.kind === 'stage' && info.pick.k === s.k;
+      var tt = s.o && s.cat !== 'done' && s.cat !== 'skip' && !closed ? mnTail(s.n) : '';
+      var warn = s.o && s.cat !== 'done' && s.cat !== 'skip' && !closed && s.n <= 3;
+      var dTxt = s.o ? escapeHtml(s.ds) : s.raw ? '<span class="mn-muted" title="' + escapeHtml(mt('drRawText', s.raw)) + '">' + escapeHtml(s.raw) + ' · ' + mt('unscheduled') + '</span>' : '<span class="mn-muted">' + mt('unscheduled') + '</span>';
+      var dCtl = '<span class="mn-dtxt">' + dTxt + '</span>' + (edit ?
+        '<button type="button" class="mn-ico" data-mn-date="' + s.df + '" title="' + escapeHtml(mt('drPickDate')) + '" aria-label="' + escapeHtml(s.full + ' ' + mt('drPickDate')) + '">\uD83D\uDCC5</button>' +
+        (s.raw ? '<button type="button" class="mn-ico" data-mn-clear="' + s.df + '" title="' + escapeHtml(mt('drClearDate')) + '" aria-label="' + escapeHtml(s.full + ' ' + mt('drClearDate')) + '">×</button>' : '') : '');
+      var sCtl = edit ? '<select data-mn-fs="' + s.sf + '" aria-label="' + escapeHtml(s.full) + '"><option value="">' + escapeHtml(mt('noStatus')) + '</option>' + fuStatusOptions(s.st) + '</select>'
+        : escapeHtml(s.st || mt('noStatus'));
+      return '<tr class="' + (isPick ? 'pick' + (info.over ? ' over' : '') : '') + '"><td class="lb">' + s.full + '</td><td class="dcell">' + dCtl + '</td><td>' + sCtl +
+        '<div class="mn-cat">' + fuCatName(s.cat) + '</div></td><td style="white-space:nowrap">' +
+        (isPick ? '<span class="mn-ms-tag' + (info.over ? ' over' : '') + '">' + mt('drNearest') + '</span> ' : '') +
+        (tt ? '<span class="mn-ms-tail' + (warn ? ' warn' : '') + '">' + tt + '</span>' : '') + '</td></tr>';
+    }).join('');
+    var order = [], prev = null;
+    stages.forEach(function (s) {
+      if (!s.o) return;
+      var v = s.o.y * 10000 + s.o.m * 100 + s.o.d;
+      if (prev && v < prev.v) order.push(mt('drLater', prev.lab, prev.ds, s.full, s.ds));
+      prev = { lab: s.full, ds: s.ds, v: v };
+    });
+    var role = mnMyRole(r);
+    var rms = (r.remarks || []).slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    var hist = (r.history || []).slice().sort(function (a, b) { return b.t - a.t; });
+    var me = mnUid();
+    bd.innerHTML =
+      '<div class="mn-badges">' + mnLvBadge(r) + mnTypeBadge(r) + mnStatusBadge(r) + (role ? '<span class="mn-role">' + mt('drMyRole', role) + '</span>' : '') + '</div>' +
+      '<div class="mn-sec"><h4>' + mt('drDesc') + '</h4><div class="mn-pre">' + escapeHtml(descDisplay(r)) + '</div></div>' +
+      '<div class="mn-sec"><div class="mn-grid">' +
+        '<span class="k">' + mt('drCreator') + '</span><span>' + escapeHtml(creatorLabel(r) || '—') + ' · ' + escapeHtml(formatTime(r.createdAt)) + '</span>' +
+        '<span class="k">' + mt('drStatus') + '</span><span>' + mnStatusCtl(r, 'data-mn-dst') + '</span>' +
+      '</div></div>' +
+      '<div class="mn-sec"><h4>' + mt('drStages') + '</h4><table class="mn-ms-edit"><tbody>' + rows + '</tbody></table>' +
+        (order.length ? '<div class="mn-warn">' + escapeHtml(mt('drOrderWarn', order.join('；'))) + '</div>' : '') + '</div>' +
+      '<div class="mn-sec"><h4>' + mt('drIsd') + '</h4><div class="mn-picker" data-pic-field="isdPic"></div></div>' +
+      '<div class="mn-sec"><h4>' + mt('drIe') + '</h4><div class="mn-picker" data-pic-field="iePic"></div></div>' +
+      '<div class="mn-rule">' + escapeHtml(mt('drRule')) + (edit ? '' : '<br>' + escapeHtml(mt('drReadonly'))) + '</div>' +
+      '<div class="mn-sec"><h4>' + mt('drRemarks', rms.length) + '</h4>' +
+        (rms.length ? '<ul class="mn-rm-list">' + rms.map(function (m) {
+          return '<li><div class="meta">' + escapeHtml(m.byName || m.by || '—') + ' · ' + escapeHtml(formatTime(m.createdAt)) + '</div>' + escapeHtml(trContent(m.content)) + '</li>';
+        }).join('') + '</ul>' : '<div class="mn-muted" style="font-size:12px;margin-bottom:8px">' + mt('drNoRemark') + '</div>') +
+        (edit ? '<div class="mn-remark-box"><textarea id="mn-dr-rm" maxlength="500" placeholder="' + escapeHtml(mt('remarkPh')) + '" aria-label="' + escapeHtml(mt('drAddRemark')) + '"></textarea>' +
+          '<button type="button" class="btn btn-sm btn-primary" id="mn-dr-rm-save">' + mt('drAddRemark') + '</button></div>' : '') + '</div>' +
+      '<div class="mn-sec"><h4>' + mt('drTimeline') + '</h4>' + (hist.length ? '<ul class="mn-tl">' + hist.map(function (e) {
+        return '<li class="' + (e.byId && e.byId === me ? 'mine' : '') + '">' + mnHistLine(e) + (e.r ? '<div class="mn-reason">' + escapeHtml(t('reasonLabel')) + escapeHtml(e.r) + '</div>' : '') + '</li>';
+      }).join('') + '</ul>' : '<div class="mn-muted" style="font-size:12px">' + mt('drNoHist') + '</div>') + '</div>';
+    bd.querySelectorAll('.mn-picker').forEach(function (el) {
+      picMount(el, r.id, el.getAttribute('data-pic-field'), function () { mnAfterWrite(r.id); });
+    });
+  }
+
+  /* ---------- PIC 多选 + 模糊搜索（抽屉内嵌 / 跟进表与播放器弹层共用） ---------- */
+  function picFuzzy(u, q) {
+    q = String(q || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!q) return { s: 9 };
+    var n = u.name.toLowerCase(), i = n.indexOf(q);
+    if (i === 0) return { s: 0, i: 0, l: q.length };
+    if (i > 0 && n.charAt(i - 1) === ' ') return { s: 1, i: i, l: q.length };
+    if (i > 0) return { s: 2, i: i, l: q.length };
+    var qq = q.replace(/ /g, '');
+    var ini = u.name.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toLowerCase();
+    if (qq && ini.indexOf(qq) === 0) return { s: 3 };
+    if (String(u.dept || '').toLowerCase() === qq) return { s: 4 };
+    var flat = n.replace(/ /g, ''), k = 0;
+    for (var j = 0; j < flat.length && k < qq.length; j++) if (flat.charAt(j) === qq.charAt(k)) k++;
+    if (qq.length >= 2 && k === qq.length) return { s: 5 };
+    return null;
+  }
+  function picHl(name, m) {
+    if (!m || m.i == null) return escapeHtml(name);
+    return escapeHtml(name.slice(0, m.i)) + '<mark>' + escapeHtml(name.slice(m.i, m.i + m.l)) + '</mark>' + escapeHtml(name.slice(m.i + m.l));
+  }
+  function picCandidates(cur, f, q) {
+    var want = f === 'isdPic' ? 'ISD' : 'IE', out = [];
+    mnActiveUsers().forEach(function (u) {
+      if (cur.indexOf(u.id) !== -1) return;
+      var m = picFuzzy(u, q);
+      if (m) out.push({ u: u, m: m });
+    });
+    out.sort(function (a, b) {
+      if (a.m.s !== b.m.s) return a.m.s - b.m.s;
+      var da = String(a.u.dept).toUpperCase() === want ? 0 : 1, db = String(b.u.dept).toUpperCase() === want ? 0 : 1;
+      if (da !== db) return da - db;
+      return a.u.name.localeCompare(b.u.name);
+    });
+    return out.slice(0, 8);
+  }
+  function picMount(root, issueId, f, onChange) {
+    var issue = mnIssue(issueId);
+    if (!issue) { root.innerHTML = ''; return; }
+    var ro = !canEditIssue(issueId);
+    var v = picView(issue.followUp || {}, f), me = mnUid();
+    var active = 0, cands = [];
+    var chips = v.ids.map(function (id) {
+      var u = mnUser(id), nm = u ? u.name : mt('unknownUser');
+      return '<span class="mn-pk-chip' + (id === me ? ' me' : '') + '">' + escapeHtml(nm) + ' <small>' + escapeHtml(u ? u.dept : '') + '</small>' +
+        (ro ? '' : '<button type="button" data-pk-rm="' + escapeHtml(id) + '" aria-label="' + escapeHtml(mt('picRemove', nm)) + '">×</button>') + '</span>';
+    }).join('');
+    var warn = '';
+    if (v.legacy) {
+      var best = picCandidates(v.ids, f, v.legacy)[0];
+      warn = '<div class="mn-pk-warn">' + escapeHtml(mt('picLegacyWarn', v.legacy)) +
+        (ro ? '' : best && best.m.s <= 3 ? ' <button type="button" class="btn btn-sm" data-pk-fix="' + escapeHtml(best.u.id) + '">' + escapeHtml(mt('picFixTo', best.u.name)) + '</button>' : ' ' + escapeHtml(mt('picReselect'))) +
+        (ro ? '' : ' <button type="button" class="btn btn-sm" data-pk-drop="1">' + escapeHtml(mt('picDropOld')) + '</button>') + '</div>';
+    }
+    root.innerHTML = '<div class="mn-pk-box' + (ro ? ' ro' : '') + '">' + chips +
+      (ro ? (v.ids.length ? '' : '<span class="mn-muted" style="font-size:12px;padding:4px">' + mt('picNone') + '</span>')
+          : '<input class="mn-pk-in" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="' + escapeHtml(picLabel(f)) + '" placeholder="' + escapeHtml(v.ids.length ? mt('picMorePh') : mt('picSearchPh')) + '">') +
+      '</div><ul class="mn-pk-list" role="listbox" hidden></ul>' + warn;
+    if (ro) return;
+    var box = root.querySelector('.mn-pk-box'), inp = root.querySelector('.mn-pk-in'), ul = root.querySelector('.mn-pk-list');
+    function commit(ids, drop) {
+      var it = mnIssue(issueId);
+      if (!it) return;
+      var wasMine = picHas(it, f, me);
+      picApply(it, f, ids, drop);
+      var nowMine = picHas(it, f, me);
+      if (wasMine && !nowMine && !mnMyRole(it)) toast(mt('picYouOut'));
+      else if (!wasMine && nowMine) toast(mt('picYouIn', picLabel(f)));
+      picMount(root, issueId, f, onChange);
+      var ni = root.querySelector('.mn-pk-in'); if (ni) ni.focus();
+      if (onChange) onChange();
+    }
+    function fill() {
+      var q = inp.value;
+      cands = picCandidates(v.ids, f, q);
+      if (active >= cands.length) active = 0;
+      if (!cands.length) {
+        ul.innerHTML = '<li class="mn-pk-empty">' + (q.trim() ? mt('picNoMatch', escapeHtml(q.trim())) : escapeHtml(mt('picAllAdded'))) + '</li>';
+      } else {
+        var want = f === 'isdPic' ? 'ISD' : 'IE';
+        ul.innerHTML = cands.map(function (c, i) {
+          return '<li class="mn-pk-opt' + (i === active ? ' act' : '') + '" role="option" aria-selected="' + (i === active) + '" data-uid="' + escapeHtml(c.u.id) + '">' +
+            '<span>' + picHl(c.u.name, c.m) + (c.u.id === me ? escapeHtml(mt('picMe')) : '') + '</span><span class="dp' + (String(c.u.dept).toUpperCase() === want ? ' same' : '') + '">' + escapeHtml(c.u.dept) + '</span></li>';
+        }).join('');
+      }
+      ul.hidden = false; inp.setAttribute('aria-expanded', 'true');
+    }
+    function pick(id) { commit(v.ids.concat([id]), false); }
+    box.addEventListener('click', function (e) {
+      var rm = e.target.closest('[data-pk-rm]');
+      if (rm) { var id = rm.getAttribute('data-pk-rm'); commit(v.ids.filter(function (x) { return x !== id; }), false); return; }
+      inp.focus();
+    });
+    inp.addEventListener('focus', function () { active = 0; fill(); });
+    inp.addEventListener('input', function () { active = 0; fill(); });
+    inp.addEventListener('blur', function () {
+      setTimeout(function () {
+        if (!document.body.contains(inp)) return;
+        ul.hidden = true; inp.setAttribute('aria-expanded', 'false');
+        if (inp.value.trim()) { inp.value = ''; toast(mt('picNoTyping')); }
+      }, 150);
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (cands.length) { active = (active + 1) % cands.length; fill(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (cands.length) { active = (active - 1 + cands.length) % cands.length; fill(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (cands[active]) pick(cands[active].u.id); else if (inp.value.trim()) toast(mt('picNoTyping2')); }
+      else if (e.key === 'Escape') { if (!ul.hidden) { e.stopPropagation(); ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); } }
+      else if (e.key === 'Backspace' && !inp.value && v.ids.length) { commit(v.ids.slice(0, -1), false); }
+    });
+    ul.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    ul.addEventListener('click', function (e) { var o = e.target.closest('[data-uid]'); if (o) pick(o.getAttribute('data-uid')); });
+    var fix = root.querySelector('[data-pk-fix]');
+    if (fix) fix.addEventListener('click', function () { commit(v.ids.concat([fix.getAttribute('data-pk-fix')]), true); });
+    var drop = root.querySelector('[data-pk-drop]');
+    if (drop) drop.addEventListener('click', function () { commit(v.ids, true); toast(mt('picDropped')); });
+  }
+
+  // 跟进表 / 播放器的 PIC 单元格（只读展示，点击弹出同一个选择器）
+  function picCellHtml(issue, f, extraCls) {
+    return '<div class="mn-pic-cell' + (extraCls ? ' ' + extraCls : '') + '" data-pic-field="' + f + '" tabindex="0" role="button" aria-haspopup="dialog" aria-label="' + escapeHtml(picLabel(f)) + '">' +
+      picChipsHtml(issue, f) + '</div>';
+  }
+  var picPop = null;
+  function picPopClose() {
+    if (!picPop) return;
+    var p = picPop; picPop = null;
+    if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+    cloudPollRefresh();
+  }
+  function picPopPlace() {
+    if (!picPop) return;
+    var r = picPop.anchor.getBoundingClientRect(), el = picPop.el;
+    var w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+    el.style.top = (r.bottom + 6 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+  }
+  function picPopOpen(anchor, issueId, f) {
+    picPopClose();
+    var el = document.createElement('div');
+    el.className = 'mn-pic-pop';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', mt('picPopTitle', picLabel(f)));
+    el.innerHTML = '<div class="mn-pic-pop-hd"><b>' + escapeHtml(mt('picPopTitle', picLabel(f))) + '</b><button type="button" class="mn-ico" data-pic-pop-x aria-label="' + escapeHtml(t('close')) + '">×</button></div><div class="mn-picker"></div>';
+    document.body.appendChild(el);
+    picPop = { el: el, anchor: anchor, id: issueId, f: f };
+    var host = el.querySelector('.mn-picker');
+    var refresh = function () {
+      var it = mnIssue(issueId);
+      if (it && document.body.contains(anchor)) anchor.innerHTML = picChipsHtml(it, f);
+      renderStats();
+      mnRailBadge();
+      picPopPlace();
+    };
+    picMount(host, issueId, f, refresh);
+    el.querySelector('[data-pic-pop-x]').addEventListener('click', function () { picPopClose(); anchor.focus(); });
+    picPopPlace();
+    var inp = el.querySelector('.mn-pk-in'); if (inp) inp.focus();
+    cloudPollRefresh();
+  }
+  function picCellHolderId(cell) {
+    var tr = cell.closest('tr[data-id]');
+    if (tr) return tr.getAttribute('data-id');
+    var h = cell.closest('[data-pid]');
+    return h ? h.getAttribute('data-pid') : '';
+  }
+  function picCellActivate(cell) {
+    var id = picCellHolderId(cell);
+    if (!id) return;
+    if (!canEditIssue(id)) { toast(t('userNoPermission')); return; }
+    picPopOpen(cell, id, cell.getAttribute('data-pic-field'));
+  }
+  document.addEventListener('click', function (e) {
+    var cell = e.target.closest ? e.target.closest('.mn-pic-cell') : null;
+    if (!cell) return;
+    e.preventDefault();
+    picCellActivate(cell);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (picPop && e.key === 'Escape') { var a = picPop.anchor; picPopClose(); if (a) a.focus(); e.stopPropagation(); return; }
+    var cell = e.target.closest ? e.target.closest('.mn-pic-cell') : null;
+    if (cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); picCellActivate(cell); }
+  }, true);
+  document.addEventListener('mousedown', function (e) {
+    if (!picPop) return;
+    if (picPop.el.contains(e.target) || picPop.anchor.contains(e.target)) return;
+    picPopClose();
+  }, true);
+  window.addEventListener('resize', picPopPlace);
+  document.addEventListener('scroll', function (e) {
+    if (!picPop) return;
+    if (picPop.el.contains(e.target)) return;
+    picPopPlace();
+  }, true);
+
+  /* ---------- 「我的」事件 ---------- */
+  (function bindMine() {
+    var view = document.getElementById('mine-view');
+    if (!view) return;
+    view.addEventListener('click', function (e) {
+      var tb = e.target.closest('[data-mn-tab]');
+      if (tb) { mnSetTab(tb.getAttribute('data-mn-tab')); return; }
+      var sb = e.target.closest('[data-mn-sort]');
+      if (sb) { mnCycleSort(sb.getAttribute('data-mn-sort')); return; }
+      var ch = e.target.closest('[data-mn-chip]');
+      if (ch) { mn.chip = ch.getAttribute('data-mn-chip'); mn.open = {}; mn.remark = ''; mnSavePrefs(); renderMine(); return; }
+      var ab = e.target.closest('[data-mn-act]');
+      if (ab) {
+        var act = ab.getAttribute('data-mn-act'), id = ab.getAttribute('data-id'), r = id ? mnIssue(id) : null;
+        if (act === 'detail' && r) { mnOpenDrawer(r.id); return; }
+        if (act === 'remark' && r) { mn.remark = mn.remark === r.id ? '' : r.id; renderMine(); return; }
+        if (act === 'rm-cancel') { var ta0 = document.getElementById('mn-rm-inline'); if (ta0) ta0.value = ''; mn.remark = ''; renderMine(); return; }
+        if (act === 'rm-save' && r) {
+          var ta = document.getElementById('mn-rm-inline');
+          if (mnAddRemark(r, ta && ta.value)) { if (ta) ta.value = ''; mn.remark = ''; renderMine(); mnFlash(r.id); }
+          return;
+        }
+        if (act === 'show-all') { mn.chip = 'all'; mnSavePrefs(); renderMine(); return; }
+        if (act === 'show-done') { mn.onlyOpen = false; mnSavePrefs(); renderMine(); return; }
+        if (act === 'readall') { mnMarkSeen(mnEnteredList().map(function (x) { return x.id; })); renderMine(); toast(mt('readAllDone')); return; }
+        if (act === 'go-submit') {
+          var fb = document.querySelector('.rail-item[data-mod="feedback"]');
+          if (fb) fb.click();
+          setTimeout(function () {
+            var c = document.getElementById('customer');
+            if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.focus(); }
+          }, 120);
+          return;
+        }
+        return;
+      }
+      if (e.target.closest('select,button,textarea,input,label,a,.mn-pic-cell')) return;
+      var row = e.target.closest('tr.mn-row');
+      if (row) mnToggleRow(row.getAttribute('data-mn-id'));
+    });
+    view.addEventListener('keydown', function (e) {
+      var row = e.target.closest && e.target.closest('tr.mn-row');
+      if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); mnToggleRow(row.getAttribute('data-mn-id')); }
+    });
+    view.addEventListener('change', function (e) {
+      if (e.target.id === 'mn-only-open') {
+        mn.onlyOpen = !!e.target.checked; mn.open = {}; mn.remark = '';
+        mnSavePrefs(); renderMine();
+        var cb = document.getElementById('mn-only-open'); if (cb) cb.focus();
+        return;
+      }
+      var s = e.target.closest('select[data-mn-st]');
+      if (!s) return;
+      var r = mnIssue(s.getAttribute('data-mn-st'));
+      if (!r) return;
+      mnSetStatus(r, s.value);
+      render();
+      mnFlash(r.id);
+    });
+    function mnToggleRow(id) {
+      mn.open[id] = !mn.open[id];
+      if (mn.open[id]) mnMarkSeen([id]);
+      renderMine();
+      var row = document.querySelector('#mine-view tr.mn-row[data-mn-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+      if (row) row.focus({ preventScroll: true });
+    }
+    var d = mnDrawerEl();
+    document.getElementById('mine-dr-x').addEventListener('click', mnCloseDrawer);
+    document.getElementById('mine-dr-mask').addEventListener('click', mnCloseDrawer);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !mn.drawer || picPop) return;
+      if (document.querySelector('.modal-mask.show, .fu-calpop')) return;
+      var a = document.activeElement;
+      if (a && a.classList && a.classList.contains('mn-pk-in')) {
+        var ul = a.closest('.mn-picker') && a.closest('.mn-picker').querySelector('.mn-pk-list');
+        if (ul && !ul.hidden) return;
+      }
+      mnCloseDrawer();
+    });
+    d.addEventListener('click', function (e) {
+      var r = mnIssue(mn.drawer);
+      if (!r) return;
+      var db = e.target.closest('[data-mn-date]');
+      if (db) { mnPickStageDate(db, r, db.getAttribute('data-mn-date')); return; }
+      var cb = e.target.closest('[data-mn-clear]');
+      if (cb) {
+        var f = cb.getAttribute('data-mn-clear');
+        mnSetFu(r, f, '');
+        var sg = MN_STAGES.filter(function (x) { return x[1] === f; })[0];
+        toast(mt('dateCleared', sg ? sg[4] : f));
+        mnAfterWrite(r.id);
+        return;
+      }
+      if (e.target.id === 'mn-dr-rm-save') {
+        var ta = document.getElementById('mn-dr-rm');
+        if (mnAddRemark(r, ta && ta.value)) { if (ta) ta.value = ''; mnAfterWrite(r.id); }
+      }
+    });
+    d.addEventListener('change', function (e) {
+      var r = mnIssue(mn.drawer);
+      if (!r) return;
+      var fsSel = e.target.closest('select[data-mn-fs]');
+      if (fsSel) {
+        var f = fsSel.getAttribute('data-mn-fs');
+        mnSetFu(r, f, fsSel.value);
+        var sg = MN_STAGES.filter(function (x) { return x[2] === f; })[0];
+        var ni = mnStageInfo(r);
+        toast(mt('stageStatusSet', sg ? sg[4] : f, fsSel.value || mt('noStatus')) + (ni.kind === 'stage' ? ' · ' + mt('drNearest') + ' ' + ni.pick.lab + ' ' + mnShortD(ni.pick.o) : ''));
+        mnAfterWrite(r.id);
+        return;
+      }
+      var dst = e.target.closest('select[data-mn-dst]');
+      if (dst) { mnSetStatus(r, dst.value); render(); mnAfterWrite(r.id); }
+    });
+  })();
+
+  /* ---------- 播放器：中英文切换（复用顶部语言按钮的逻辑，切换后重绘当前页） ---------- */
+  (function bindPlayerLang() {
+    var b = document.getElementById('player-lang');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var main = document.getElementById('btn-lang');
+      if (main) main.click();
+      if (playerState && playerState.open) renderPlayerSlide();
+    });
+  })();
+
+  /* ---------- 旧数据迁移（管理员） ---------- */
+  function migCreatorName(i) {
+    if (i.createdByName) return i.createdByName;
+    var hs = i.history || [];
+    for (var k = 0; k < hs.length; k++) if (hs[k] && hs[k].op === 'create') {
+      if (hs[k].byId) return { id: hs[k].byId };
+      if (hs[k].byName) return hs[k].byName;
+    }
+    if (i.createdBy) return String(i.createdBy).split(' · ')[0];
+    return '';
+  }
+  function migPlan() {
+    var users = mnAllUsers(), byName = {};
+    users.forEach(function (u) { var n = picNormName(u.name); byName[n] = byName[n] && byName[n] !== u.id ? '#dup' : u.id; });
+    var plan = { picIssues: 0, picFields: 0, picOk: 0, picPart: 0, unmatched: [], creatorMissing: 0, creatorFix: 0, items: [] };
+    state.issues.forEach(function (i) {
+      if (!i || cloud.tomb[i.id]) return;
+      var fu = i.followUp || {}, item = { issue: i, pics: [], creator: '' }, hit = false;
+      PIC_FIELDS.forEach(function (f) {
+        if (picMigrated(fu, f) || !String(fu[f] || '').trim()) return;
+        var p = picParseText(fu[f]);
+        item.pics.push(f); hit = true; plan.picFields++;
+        if (p.legacy) { plan.picPart++; p.legacy.split(', ').forEach(function (x) { if (x) uniqPush(plan.unmatched, x); }); }
+        else plan.picOk++;
+      });
+      if (hit) plan.picIssues++;
+      if (!i.createdById) {
+        plan.creatorMissing++;
+        var c = migCreatorName(i), cid = '';
+        if (c && typeof c === 'object') cid = c.id;
+        else if (c) { var m = byName[picNormName(c)]; if (m && m !== '#dup') cid = m; }
+        if (cid) { item.creator = cid; plan.creatorFix++; }
+      }
+      if (item.pics.length || item.creator) plan.items.push(item);
+    });
+    return plan;
+  }
+  function openMigrateDialog() {
+    if (!isAdmin()) { toast(t('userNoPermission')); return; }
+    if (!mnAllUsers().length) { toast(mt('migNeedDir')); loadUserDirectory(); return; }
+    var plan = migPlan();
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask show';
+    var body = plan.items.length ? '<ul class="mn-mig-list">' +
+        '<li>' + escapeHtml(mt('migPic', plan.picIssues, plan.picFields)) + '</li>' +
+        '<li>' + escapeHtml(mt('migPicOk', plan.picOk)) + '</li>' +
+        '<li>' + escapeHtml(mt('migPicPart', plan.picPart)) + '</li>' +
+        (plan.unmatched.length ? '<li>' + escapeHtml(mt('migUnmatched')) + '<span class="mn-warn-inline">' + escapeHtml(plan.unmatched.slice(0, 30).join('、')) + (plan.unmatched.length > 30 ? ' …' : '') + '</span></li>' : '') +
+        '<li>' + escapeHtml(mt('migCreator', plan.creatorMissing, plan.creatorFix)) + '</li></ul>'
+      : '<div class="mn-muted" style="padding:10px 0">' + escapeHtml(mt('migNothing')) + '</div>';
+    mask.innerHTML = '<div class="modal" style="max-width:520px"><h3>' + escapeHtml(mt('migTitle')) + '</h3>' +
+      '<p class="modal-hint">' + escapeHtml(mt('migHint')) + '</p>' + body +
+      '<div class="modal-footer"><button type="button" class="btn" data-mig-x>' + escapeHtml(t('close')) + '</button>' +
+      (plan.items.length ? '<button type="button" class="btn btn-primary" data-mig-run>' + escapeHtml(mt('migRun')) + '</button>' : '') + '</div></div>';
+    document.body.appendChild(mask);
+    var close = function () { mask.remove(); };
+    mask.querySelector('[data-mig-x]').addEventListener('click', close);
+    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+    var run = mask.querySelector('[data-mig-run]');
+    if (run) run.addEventListener('click', function () {
+      var nPic = 0, nCr = 0, now = Date.now();
+      plan.items.forEach(function (it) {
+        var i = it.issue;
+        i.followUp = i.followUp || {};
+        it.pics.forEach(function (f) { picNormalizeFu(i.followUp, f); nPic++; });
+        if (it.creator) {
+          i.createdById = it.creator;
+          var u = mnUser(it.creator);
+          if (u && !i.createdByName) i.createdByName = u.name;
+          nCr++;
+        }
+        i.updatedAt = now;
+      });
+      saveIssues();
+      close();
+      render();
+      toast(mt('migDone', nPic, nCr));
+    });
+  }
+
+  document.getElementById('btn-pic-migrate').addEventListener('click', function () {
+    closeSettingsMenuIfOpen();
+    openMigrateDialog();
+  });
+  window.__flapRenderMine = function () { renderMine(); };
+
   function init() {
     initData();
     applyTheme();
@@ -10972,9 +12589,12 @@ html[data-theme="dark"] .rail-clear-btn:hover { color: #ff8095; }
       it.classList.toggle('active', it.getAttribute('data-mod') === name);
     });
 
-    // 空状态提示跟随当前模块
+    // 空状态提示跟随当前模块（「我的」有自己的空状态）
     var empty = document.getElementById('empty-state');
-    if (empty && empty.parentNode !== target) target.appendChild(empty);
+    if (empty && name !== 'mine' && empty.parentNode !== target) target.appendChild(empty);
+    // 「我的」不使用左栏快速筛选：进入时隐藏筛选区，并单独渲染
+    document.body.classList.toggle('mine-on', name === 'mine');
+    if (name === 'mine' && window.__flapRenderMine) window.__flapRenderMine();
 
     moveInd();
     if (silent) return;
